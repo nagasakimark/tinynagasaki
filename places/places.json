@@ -1,0 +1,200 @@
+[
+ {
+  "id": "tomachi_es",
+  "en": "Tomachi Elementary School",
+  "ja": "戸町小学校",
+  "cat": "School",
+  "catja": "学校",
+  "fact": "A public elementary school in the Tomachi area. Look for the big sandy sports ground and the pool next to the school building.",
+  "factja": "戸町地区の小学校です。校舎のとなりの広い運動場とプールをさがしてみよう。",
+  "x": 9871,
+  "y": 11545
+ },
+ {
+  "id": "tomachi_jhs",
+  "en": "Tomachi Junior High School",
+  "ja": "戸町中学校",
+  "cat": "School",
+  "catja": "学校",
+  "fact": "A public junior high school in Tomachi, up on the hill. Many students from Tomachi Elementary go to school here next.",
+  "factja": "戸町の丘の上にある中学校です。戸町小学校の多くの子どもたちが、次にこの学校に通います。",
+  "x": 9802,
+  "y": 13451
+ },
+ {
+  "id": "megami",
+  "en": "Megami Bridge",
+  "ja": "女神大橋",
+  "cat": "Bridge",
+  "catja": "橋",
+  "fact": "A huge cable-stayed bridge across the mouth of Nagasaki Harbour, opened in 2005. Its main span is 480 m, high enough for big ships to sail underneath. At night it is lit up.",
+  "factja": "長崎港の入り口にかかる大きな斜張橋で、2005年に開通しました。真ん中の長さは480メートル。大きな船も下を通れます。夜はライトアップされます。",
+  "x": 5187,
+  "y": 10549
+ },
+ {
+  "id": "inasa",
+  "en": "Mt. Inasa",
+  "ja": "稲佐山",
+  "cat": "Mountain",
+  "catja": "山",
+  "fact": "A 333 m mountain on the west side of the harbour. From the observation deck at the top you can see the whole city. Its night view is famous around the world.",
+  "factja": "港の西がわにある高さ333メートルの山です。山頂の展望台から長崎の町がぜんぶ見えます。夜景は世界でも有名です。",
+  "x": 7998,
+  "y": 1402
+ },
+ {
+  "id": "dejima",
+  "en": "Dejima",
+  "ja": "出島",
+  "cat": "History",
+  "catja": "歴史",
+  "fact": "A fan-shaped island built in 1636. For about 200 years it was Japan's main window to Europe: Dutch traders lived and worked here. Many of its old buildings have been rebuilt.",
+  "factja": "1636年につくられた扇の形の島です。約200年のあいだ、オランダの人たちがここでくらし、ヨーロッパとの貿易の窓口になりました。古い建物の多くが復元されています。",
+  "x": 14582,
+  "y": 6363
+ },
+ {
+  "id": "glover",
+  "en": "Glover Garden",
+  "ja": "グラバー園",
+  "cat": "History",
+  "catja": "歴史",
+  "fact": "A hillside garden with old Western-style houses. Glover House, built in 1863 for the Scottish merchant Thomas Glover, is the oldest wooden Western-style house in Japan.",
+  "factja": "西洋風の古い家がある丘の上の庭園です。グラバー住宅は1863年にスコットランドの商人トーマス・グラバーのために建てられ、日本でいちばん古い木造の洋風住宅です。",
+  "x": 12477,
+  "y": 8439
+ },
+ {
+  "id": "oura",
+  "en": "Oura Church",
+  "ja": "大浦天主堂",
+  "cat": "History",
+  "catja": "歴史",
+  "fact": "Built in 1864, it is the oldest church building still standing in Japan. It is a National Treasure and part of a UNESCO World Heritage Site.",
+  "factja": "1864年に建てられた、今も残る日本でいちばん古い教会です。国宝で、世界遺産の一部です。",
+  "x": 12831,
+  "y": 8505
+ },
+ {
+  "id": "station",
+  "en": "Nagasaki Station",
+  "ja": "長崎駅",
+  "cat": "Station",
+  "catja": "駅",
+  "fact": "The main train station of Nagasaki. Since 2022 the Nishi-Kyushu Shinkansen 'Kamome' starts and ends here.",
+  "factja": "長崎のいちばん大きな駅です。2022年から西九州新幹線「かもめ」がここから出発しています。",
+  "x": 14284,
+  "y": 3757
+ },
+ {
+  "id": "mizube",
+  "en": "Nagasaki Seaside Park",
+  "ja": "長崎水辺の森公園",
+  "cat": "Park",
+  "catja": "公園",
+  "fact": "A big park beside the harbour with lawns, trees and little canals. A great place to run around and watch the ships.",
+  "factja": "港のそばにある大きな公園で、芝生や木、小さな水路があります。走り回ったり、船を見たりできます。",
+  "x": 13359,
+  "y": 7051
+ },
+ {
+  "id": "chinatown",
+  "en": "Shinchi Chinatown",
+  "ja": "新地中華街",
+  "cat": "Shopping",
+  "catja": "商店街",
+  "fact": "One of the three Chinatowns in Japan. Its streets are full of Chinese restaurants and shops. Try champon or sara-udon!",
+  "factja": "日本の三大中華街のひとつです。中華料理のお店がたくさんあります。ちゃんぽんや皿うどんを食べてみよう！",
+  "x": 15988,
+  "y": 7109
+ },
+ {
+  "id": "megane",
+  "en": "Meganebashi",
+  "ja": "眼鏡橋",
+  "cat": "Bridge",
+  "catja": "橋",
+  "fact": "A stone arch bridge over the Nakashima River, built in 1634. With its reflection in the water it looks like a pair of glasses. Can you find the heart-shaped stone in the river wall?",
+  "factja": "1634年にできた中島川の石の橋です。水にうつった形がめがねのように見えます。川の石垣にあるハートの石をさがしてみよう。",
+  "x": 17175,
+  "y": 5807
+ },
+ {
+  "id": "kosuge",
+  "en": "Kosuge Slip Dock",
+  "ja": "小菅修船場跡",
+  "cat": "History",
+  "catja": "歴史",
+  "fact": "Japan's first Western-style slip dock for repairing ships, opened in 1869. Its wooden cradle looks like an abacus, so people call it the 'Soroban Dock'. It is a World Heritage Site.",
+  "factja": "1869年にできた、船を修理するための日本で最初の洋式のドックです。船をのせる台がそろばんに見えるので「ソロバンドック」と呼ばれています。世界遺産です。",
+  "x": 9398,
+  "y": 9768
+ },
+ {
+  "id": "crane",
+  "en": "Mitsubishi Nagasaki Shipyard",
+  "ja": "三菱重工業長崎造船所",
+  "cat": "Industry",
+  "catja": "工場",
+  "fact": "A big shipyard where huge ships are built. Its Giant Cantilever Crane, made in Scotland and set up in 1909, is still working and is a World Heritage Site.",
+  "factja": "大きな船をつくる造船所です。1909年にできたスコットランド製のジャイアント・カンチレバークレーンは今も動いていて、世界遺産です。",
+  "x": 9285,
+  "y": 5697
+ },
+ {
+  "id": "kencho",
+  "en": "Nagasaki Prefectural Office",
+  "ja": "長崎県庁",
+  "cat": "Government",
+  "catja": "役所",
+  "fact": "The offices of Nagasaki Prefecture's government. This new building by the harbour opened in 2018.",
+  "factja": "長崎県の仕事をするところです。港のそばの新しい建物は2018年にできました。",
+  "x": 13482,
+  "y": 4239
+ },
+ {
+  "id": "asahi",
+  "en": "Asahi Bridge",
+  "ja": "旭大橋",
+  "cat": "Bridge",
+  "catja": "橋",
+  "fact": "A road bridge over the top of the harbour, joining the Nagasaki Station side with the Inasa side of the city.",
+  "factja": "港のおくにかかる橋で、長崎駅のがわと稲佐のがわをつないでいます。",
+  "x": 13379,
+  "y": 3952
+ },
+ {
+  "id": "ohato",
+  "en": "Nagasaki Port Terminal",
+  "ja": "長崎港ターミナル",
+  "cat": "Port",
+  "catja": "港",
+  "fact": "Ferries and fast boats leave from here for islands such as the Goto Islands.",
+  "factja": "五島などの島へ行くフェリーや高速船がここから出ます。",
+  "x": 13888,
+  "y": 5659
+ },
+ {
+  "id": "ropeway",
+  "en": "Nagasaki Ropeway",
+  "ja": "長崎ロープウェイ",
+  "cat": "Transport",
+  "catja": "乗り物",
+  "fact": "Gondolas carry people up to the top of Mt. Inasa. This is the top station, right next to the observation deck.",
+  "factja": "ゴンドラで稲佐山の山頂まで行けます。ここは山頂の駅で、展望台のすぐそばです。",
+  "x": 8350,
+  "y": 1405
+ },
+ {
+  "id": "oranda",
+  "en": "Dutch Slope",
+  "ja": "オランダ坂",
+  "cat": "History",
+  "catja": "歴史",
+  "fact": "A stone-paved slope where many foreigners lived long ago. Local people called all Westerners 'Oranda-san', so it got this name.",
+  "factja": "むかし外国の人たちがたくさん住んでいた石だたみの坂です。西洋の人を「オランダさん」と呼んでいたので、この名前になりました。",
+  "x": 14286,
+  "y": 8259
+ }
+]
