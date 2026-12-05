@@ -6,7 +6,7 @@ An isometric, illustrated map of Nagasaki harbour, from Tomachi to Mt. Inasa. `i
 - **3D source imagery:** Google Photorealistic 3D Tiles (Google Maps Platform Map Tiles API). © Google. The map was rendered from this data at a 45° view.
 - **AI illustration:** OpenAI GPT Image 2 (via fal.ai) for the current map (all land); Google Nano Banana Pro / Nano Banana 2 (via fal.ai) for v1. Styled after a reference image chosen by Mark. The sea is painted by our own code.
 - **Place names, schools, roads and rail lines:** 国土地理院 (Geospatial Information Authority of Japan), 地理院地図 vector tiles. 出典：国土地理院
-- **Ideas:** the moving trees and water, tilt-shift blur, place windows and the strip of places are modelled on how [tinyrj.com](https://tinyrj.com) works; all code here is our own.
+- **Ideas:** the moving trees and water, tilt-shift blur, place windows and the strip of places are modelled on how [tinyrj.com](https://tinyrj.com) works, and the cloud bank around the map on [tiny.london](https://tiny.london) (its colours and the idea of a distance field from the map edge); all code here is our own.
 
 ## Place photos
 Photos in `places/` are from Wikimedia Commons, used under their licences (CC BY / CC BY-SA / CC0 as listed). They are shown small and pixelated in the map.
