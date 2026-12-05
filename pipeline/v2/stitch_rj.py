@@ -71,14 +71,93 @@ def edge_weight(r, c):
     ry = np.minimum(R1 if r > 0 else one, R1[::-1] if r < ROWS - 1 else one)
     return np.minimum.outer(ry, rx).astype(np.float32)
 
-@lru_cache(maxsize=96)
-def gen_img(tid):
+import cv2
+SHIFT = json.load(open(f'{G}/gen_shift.json')) if os.path.exists(f'{G}/gen_shift.json') else {}
+
+@lru_cache(maxsize=12)
+def gen_base(tid):
     g = np.asarray(Image.open(f'{G}/gen_rj/{tid}.png').convert('RGB').resize((T, T), Image.LANCZOS), np.float32)
+    sh = SHIFT.get(tid)
+    if sh and sh[2] >= 0.1 and 2 < math.hypot(sh[0], sh[1]) <= 110:   # the AI slid the whole picture: slide it back onto the render
+        g = cv2.warpAffine(g, np.float32([[1, 0, -sh[0]], [0, 1, -sh[1]]]), (T, T), borderMode=cv2.BORDER_REPLICATE)
     m, s = np.array(stats[tid][0]), np.array(stats[tid][1])
     lab = to_lab(g); k = 0.6
     tm = m + (med_m - m) * k; ts = s + (med_s - s) * k
-    lab = (lab - m) / np.maximum(s, 1e-3) * ts + tm
-    return from_lab(lab).astype(np.float32)
+    return ((lab - m) / np.maximum(s, 1e-3) * ts + tm).astype(np.float32)
+
+def balance():
+    f = f'{G}/gen_rj_offsets.json'
+    key = sorted(gen_ids)
+    if os.path.exists(f):
+        d = json.load(open(f))
+        if d.get('ids') == key: return {k: np.array(v) for k, v in d['off'].items()}
+    edges = []
+    for t in key:
+        r, c = int(t[1:3]), int(t[5:7])
+        for dr, dc in ((0, 1), (1, 0)):
+            n = f'r{r + dr:02d}_c{c + dc:02d}'
+            if n not in gen_ids: continue
+            A, B = gen_base(t), gen_base(n)
+            a = A[:, ST:] if dc else A[ST:, :]; b = B[:, :OV] if dc else B[:OV, :]
+            a = a.reshape(-1, 3); b = b.reshape(-1, 3); land = (a[:, 2] > -25) & (b[:, 2] > -25)
+            if land.mean() < 0.15: continue
+            edges.append((t, n, a[land].mean(0) - b[land].mean(0)))
+    off = {t: np.zeros(3) for t in key}; lam = 0.3
+    for _ in range(200):          # Jacobi: make overlapping means agree, gently pulled toward zero
+        acc = {t: np.zeros(3) for t in key}; deg = {t: 0 for t in key}
+        for t, n, d in edges:
+            acc[t] += off[n] - d; deg[t] += 1
+            acc[n] += off[t] + d; deg[n] += 1
+        off = {t: np.clip(acc[t] / (deg[t] + lam), -12, 12) if deg[t] else np.zeros(3) for t in key}
+    json.dump({'ids': key, 'off': {k: v.tolist() for k, v in off.items()}}, open(f, 'w'))
+    return off
+OFF = None
+
+@lru_cache(maxsize=16)
+def gen_img(tid):
+    global OFF
+    if OFF is None: OFF = balance()
+    return from_lab(gen_base(tid) + OFF[tid]).astype(np.float32)
+
+import cv2
+TAPER = 160; MAXF = 14.0
+
+@lru_cache(maxsize=None)
+def pair_flow(a_id, b_id, horiz):
+    """Flow (dx,dy) across the overlap from tile a to its right (horiz) or lower neighbour b, smoothed and clipped."""
+    A = gen_img(a_id); B = gen_img(b_id)
+    a = A[:, ST:] if horiz else A[ST:, :]; b = B[:, :OV] if horiz else B[:OV, :]
+    ga = cv2.cvtColor(a.astype(np.uint8), cv2.COLOR_RGB2GRAY); gb = cv2.cvtColor(b.astype(np.uint8), cv2.COLOR_RGB2GRAY)
+    F = cv2.calcOpticalFlowFarneback(ga, gb, None, 0.5, 4, 31, 5, 7, 1.5, 0)
+    F = np.stack([ndimage.gaussian_filter(F[..., k], 18) for k in range(2)], -1)
+    m = np.linalg.norm(F, axis=-1, keepdims=True); F = F * np.minimum(1, MAXF / np.maximum(m, 1e-6))
+    return F.astype(np.float32)
+
+@lru_cache(maxsize=56)
+def gen_warped(tid):
+    r, c = int(tid[1:3]), int(tid[5:7]); img = gen_img(tid)
+    has = lambda rr, cc: 0 <= rr < ROWS and 0 <= cc < COLS and f'r{rr:02d}_c{cc:02d}' in gen_ids
+    D = np.zeros((T, T, 2), np.float32); x = np.arange(T, dtype=np.float32)
+    if has(r, c + 1):      # I am 'a' (left): move my content by +F/2 toward the right neighbour
+        F = pair_flow(tid, f'r{r:02d}_c{c + 1:02d}', True)
+        full = np.concatenate([np.repeat(F[:, :1], ST, 1), F], 1); w = np.clip((x - (ST - TAPER)) / TAPER, 0, 1)
+        D += full * w[None, :, None] * 0.5
+    if has(r, c - 1):      # I am 'b' (right): move by -F/2
+        F = pair_flow(f'r{r:02d}_c{c - 1:02d}', tid, True)
+        full = np.concatenate([F, np.repeat(F[:, -1:], ST, 1)], 1); w = np.clip(((OV + TAPER) - x) / TAPER, 0, 1)
+        D -= full * w[None, :, None] * 0.5
+    if has(r + 1, c):
+        F = pair_flow(tid, f'r{r + 1:02d}_c{c:02d}', False)
+        full = np.concatenate([np.repeat(F[:1], ST, 0), F], 0); w = np.clip((x - (ST - TAPER)) / TAPER, 0, 1)
+        D += full * w[:, None, None] * 0.5
+    if has(r - 1, c):
+        F = pair_flow(f'r{r - 1:02d}_c{c:02d}', tid, False)
+        full = np.concatenate([F, np.repeat(F[-1:], ST, 0)], 0); w = np.clip(((OV + TAPER) - x) / TAPER, 0, 1)
+        D -= full * w[:, None, None] * 0.5
+    if not D.any(): return img
+    gx, gy = np.meshgrid(x, x)
+    # content that should appear at q comes from q - D
+    return cv2.remap(img, gx - D[..., 0], gy - D[..., 1], cv2.INTER_LINEAR, borderMode=cv2.BORDER_REFLECT)
 
 def best_path(cost):
     """Min-cost top-to-bottom path through cost[rows, cols], moving at most 1 column per row. Returns column per row."""
@@ -100,13 +179,13 @@ def seam_cost(a, b):
 @lru_cache(maxsize=None)
 def seam_v(r, c):
     """Cut between (r,c) and (r,c+1): column inside the overlap (0..OV-1) for each row of the tiles."""
-    a = gen_img(f'r{r:02d}_c{c:02d}')[:, ST:]; b = gen_img(f'r{r:02d}_c{c + 1:02d}')[:, :OV]
+    a = gen_warped(f'r{r:02d}_c{c:02d}')[:, ST:]; b = gen_warped(f'r{r:02d}_c{c + 1:02d}')[:, :OV]
     return best_path(seam_cost(a, b))
 
 @lru_cache(maxsize=None)
 def seam_h(r, c):
     """Cut between (r,c) and (r+1,c): row inside the overlap for each column."""
-    a = gen_img(f'r{r:02d}_c{c:02d}')[ST:, :]; b = gen_img(f'r{r + 1:02d}_c{c:02d}')[:OV, :]
+    a = gen_warped(f'r{r:02d}_c{c:02d}')[ST:, :]; b = gen_warped(f'r{r + 1:02d}_c{c:02d}')[:OV, :]
     return best_path(seam_cost(a.transpose(1, 0, 2), b.transpose(1, 0, 2)))
 
 def gen_weight(r, c):
@@ -123,14 +202,14 @@ def gen_weight(r, c):
     ry = np.minimum(R1 if (r > 0 and not has(r - 1, c)) else one, R1[::-1] if (r < ROWS - 1 and not has(r + 1, c)) else one)
     return (M * np.minimum.outer(ry, rx)).astype(np.float32)
 
-@lru_cache(maxsize=64)
+@lru_cache(maxsize=48)
 def load(tid):
     r, c = int(tid[1:3]), int(tid[5:7])
     hp = f'{G}/render_rj/{tid}_h.npy'
     if not os.path.exists(hp): return None
     h = np.load(hp).astype(np.float32)
     ren = np.asarray(Image.open(f'{G}/render_rj/{tid}.png').convert('RGB'), np.float32)
-    gen = gen_img(tid) if tid in gen_ids else None
+    gen = gen_warped(tid) if tid in gen_ids else None
     gw = gen_weight(r, c) if tid in gen_ids else None
     # fill layer: the Google render, moved halfway toward the AI tiles' colours; sea painted flat
     lab = to_lab(ren)
@@ -140,6 +219,10 @@ def load(tid):
     flat = np.abs(hh - ndimage.uniform_filter(hh, 7)) < 0.5
     water = (hh < SEA + 2.0) & flat & ~np.isnan(h)
     water = ndimage.binary_closing(water, iterations=3) & (hh < SEA + 2.5)
+    rl = ren @ np.array([0.299, 0.587, 0.114], np.float32)
+    looks = (ren[..., 2] > ren[..., 0] + 4) & (rl < 135)          # Google's sea is dark and bluish; car parks are grey
+    looks = ndimage.binary_closing(ndimage.binary_opening(looks, iterations=2), iterations=4)
+    water &= looks
     water = ndimage.binary_opening(water, iterations=1)
     WATER = np.array([46, 128, 196], np.float32)
     fill[water] = WATER * 0.88 + fill[water] * 0.12
@@ -147,8 +230,15 @@ def load(tid):
     fill[empty] = EMPTY
     return dict(r=r, c=c, h=h, fill=fill, gen=gen, gw=gw, water=water, empty=empty, w=edge_weight(r, c))
 
+MARGIN = 24
 def chunk(X, Y):
+    # work on a slightly larger window so edge-sensitive steps (water cleanup) do not leave lines at block edges
     w_, h_ = min(CH, W - X), min(CH, H - Y)
+    img, a, wat, hm = _chunk(X - MARGIN, Y - MARGIN, w_ + 2 * MARGIN, h_ + 2 * MARGIN)
+    sl = (slice(MARGIN, MARGIN + h_), slice(MARGIN, MARGIN + w_))
+    return img[sl], a[sl], wat[sl], hm[sl]
+
+def _chunk(X, Y, w_, h_):
     accG = np.zeros((h_, w_, 3), np.float32); wG = np.zeros((h_, w_), np.float32)
     accF = np.zeros((h_, w_, 3), np.float32); wF = np.zeros((h_, w_), np.float32)
     emp = np.zeros((h_, w_), np.float32); water = np.zeros((h_, w_), np.float32); hmap = np.full((h_, w_), np.nan, np.float32); hw = np.zeros((h_, w_), np.float32)
@@ -171,10 +261,45 @@ def chunk(X, Y):
     a = np.clip(wG, 0, 1)[..., None]
     img = Gn * a + F * (1 - a)
     wat = (water / np.maximum(wF, 1e-6)) > 0.5
+    # water must also look like water: deep blue in the AI drawing, or dark bluish in the Google render
+    Gc = Gn; ai = a[..., 0] > 0.5
+    Gl = Gc @ np.array([0.299, 0.587, 0.114], np.float32)
+    ai_blue = (Gc[..., 2] > Gc[..., 0] + 30) & (Gc[..., 2] > Gc[..., 1] + 15) & (Gl < 175)
+    Fl = F[..., :3] @ np.array([0.299, 0.587, 0.114], np.float32)
+    ren_blue = (F[..., 2] > F[..., 0] + 25) & (Fl < 150)
+    wat &= np.where(ai, ai_blue, ren_blue)
+    wat = ndimage.binary_opening(wat, iterations=2)
+    lab, n = ndimage.label(wat)
+    if n:
+        sizes = ndimage.sum(wat, lab, range(1, n + 1)); wat = np.isin(lab, 1 + np.flatnonzero(sizes >= 400))
+    wat = ndimage.binary_closing(wat, iterations=2) & (water / np.maximum(wF, 1e-6) > 0.5)
+    wsoft = ndimage.gaussian_filter(wat.astype(np.float32), 1.2)[..., None]
+    img = img * (1 - wsoft) + water_tex(X, Y, w_, h_) * wsoft
     alpha = np.where(wF > 0, 1 - emp / np.maximum(wF, 1e-6), 0.0)
     alpha = np.clip(np.maximum(alpha, a[..., 0]), 0, 1)
     img = np.concatenate([img, alpha[..., None] * 255], -1)
     return img, a[..., 0], wat, hmap
+
+def _hash(a, b, k):
+    v = (a.astype(np.int64) * 73856093) ^ (b.astype(np.int64) * 19349663) ^ (k * 83492791)
+    v = (v ^ (v >> 13)) * 1274126177
+    return ((v ^ (v >> 16)) & 0xFFFF) / 65535.0
+
+def water_tex(X, Y, w, h):
+    """One consistent pixel-art sea for the whole map (matches the AI tiles' deep blue with light ripple dashes)."""
+    yy, xx = np.mgrid[Y:Y + h, X:X + w]
+    base = np.array([3, 88, 168], np.float32)
+    fx, fy = xx / 64.0, yy / 64.0; ix, iy = np.floor(fx).astype(np.int64), np.floor(fy).astype(np.int64); tx, ty = fx - ix, fy - iy
+    tx = tx * tx * (3 - 2 * tx); ty = ty * ty * (3 - 2 * ty)
+    h00, h10, h01, h11 = _hash(ix, iy, 7), _hash(ix + 1, iy, 7), _hash(ix, iy + 1, 7), _hash(ix + 1, iy + 1, 7)
+    low = (h00 * (1 - tx) + h10 * tx) * (1 - ty) + (h01 * (1 - tx) + h11 * tx) * ty
+    img = np.broadcast_to(base, (h, w, 3)) + ((low - .5) * 14)[..., None] * np.array([0.3, 0.7, 1.0])
+    cell = _hash(xx // 5, yy // 2, 11)                 # 5x2 px cells -> short horizontal ripple dashes
+    dash = (cell > 0.93) & ((xx % 5) < 4) & ((yy % 2) == 0)
+    img = np.where(dash[..., None], np.array([44, 132, 208], np.float32), img)
+    glint = (_hash(xx // 3, yy, 23) > 0.996)
+    img = np.where(glint[..., None], np.array([150, 205, 242], np.float32), img)
+    return img.astype(np.float32)
 
 def life(img, gen_a, wat):
     hsv = np.asarray(Image.fromarray(img[..., :3].astype(np.uint8)).convert('HSV'), np.float32)
