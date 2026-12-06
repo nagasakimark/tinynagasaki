@@ -8,6 +8,9 @@ An isometric, illustrated map of Nagasaki harbour, around Nagasaki Harbour. `ind
 - **Place names, schools, roads and rail lines:** 国土地理院 (Geospatial Information Authority of Japan), 地理院地図 vector tiles. 出典：国土地理院
 - **Ideas:** the moving trees and water, tilt-shift blur, place windows and the strip of places are modelled on how [tinyrj.com](https://tinyrj.com) works, and the cloud bank around the map on [tiny.london](https://tiny.london) (its colours and the idea of a distance field from the map edge); all code here is our own.
 
+## Roads and boats
+- Cars drive on road centrelines from 国土地理院 (GSI) vector tiles; boat routes follow the harbour water in the map.
+
 ## Weather
 - **Live weather for Nagasaki City:** [Open-Meteo](https://open-meteo.com) (CC BY 4.0). Sunrise and sunset are calculated in the page. The weather icons and the idea of recolouring the map by time of day follow [tiny.london](https://tiny.london).
 
@@ -39,6 +42,14 @@ Photos in `places/` are from Wikimedia Commons, used under their licences (CC BY
 - Former British Consulate (旧長崎英国領事館): "Former British Consulate in Nagasaki Japan01s3.jpg" by 663highland, CC BY 2.5, via Wikimedia Commons — https://commons.wikimedia.org/wiki/File:Former_British_Consulate_in_Nagasaki_Japan01s3.jpg (cropped and resized)
 - Fuchi Shrine (淵神社): "Fuchi Shrine.jpg" by Atsasebo, CC BY-SA 3.0, via Wikimedia Commons — https://commons.wikimedia.org/wiki/File:Fuchi_Shrine.jpg (cropped and resized)
 - Higashi-Yamate Western Houses (東山手洋風住宅群): "Western Style Houses at Higashiyamate Nagasaki Japan10n.jpg" by 663highland, CC BY 2.5, via Wikimedia Commons — https://commons.wikimedia.org/wiki/File:Western_Style_Houses_at_Higashiyamate_Nagasaki_Japan10n.jpg (cropped and resized)
+- Hamanomachi Arcade (浜町アーケード): "Hamanomachi Arcade 20240811-2.jpg" by Suikotei, CC BY 4.0, via Wikimedia Commons — https://commons.wikimedia.org/wiki/File:Hamanomachi_Arcade_20240811-2.jpg (cropped and resized)
+- Nagasaki Prefectural Art Museum (長崎県美術館): "Nagasaki Prefectural Art Museum ac (6).jpg" by Asturio Cantabrio, CC BY-SA 4.0, via Wikimedia Commons — https://commons.wikimedia.org/wiki/File:Nagasaki_Prefectural_Art_Museum_ac_(6).jpg (cropped and resized)
+- Nagasaki City Hall (長崎市役所): "NagasakiCityHall 202301.jpg" by Atsasebo, CC BY-SA 4.0, via Wikimedia Commons — https://commons.wikimedia.org/wiki/File:NagasakiCityHall_202301.jpg (cropped and resized)
+- Shofukuji Temple (聖福寺): "Shofukuji Nagasaki January 2012 01.jpg" by STA3816, CC BY-SA 3.0, via Wikimedia Commons — https://commons.wikimedia.org/wiki/File:Shofukuji_Nagasaki_January_2012_01.jpg (cropped and resized)
+- Teramachi (寺町): "Sanpoji temple gate - panoramio.jpg" by Masoud Akbari, CC BY-SA 3.0, via Wikimedia Commons — https://commons.wikimedia.org/wiki/File:Sanpoji_temple_gate_-_panoramio.jpg (cropped and resized)
+- Matsugae Cruise Terminal (松が枝国際ターミナル): "Cruise ship in Nagasaki harbour, July 2017.jpg" by NevinThompson, CC BY-SA 4.0, via Wikimedia Commons — https://commons.wikimedia.org/wiki/File:Cruise_ship_in_Nagasaki_harbour,_July_2017.jpg (cropped and resized)
+- Nagasaki Trams (長崎の路面電車): "Nagasaki Electric Tramway Type 360, 20240814 0801 3179.jpg" by Jakub Hałun, CC BY 4.0, via Wikimedia Commons — https://commons.wikimedia.org/wiki/File:Nagasaki_Electric_Tramway_Type_360,_20240814_0801_3179.jpg (cropped and resized)
+- Nabekanmuriyama Park (鍋冠山公園): "Nagasaki Mountain Nabekanmuri Park.jpg" by Houjyou-Minori, CC0, via Wikimedia Commons — https://commons.wikimedia.org/wiki/File:Nagasaki_Mountain_Nabekanmuri_Park.jpg (cropped and resized)
 
 ## Fonts and libraries
 - **Geist** (Vercel) and **M PLUS Rounded 1c** (M+ Fonts Project), SIL Open Font License, via Google Fonts.
