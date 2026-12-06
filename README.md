@@ -54,3 +54,6 @@ Photos in `places/` are from Wikimedia Commons, used under their licences (CC BY
 ## Fonts and libraries
 - **Geist** (Vercel) and **M PLUS Rounded 1c** (M+ Fonts Project), SIL Open Font License, via Google Fonts.
 - **OpenSeadragon 5.0.1** (used by `v1.html`) — BSD 3-Clause License, © CodePlex Foundation and OpenSeadragon contributors.
+
+## Live tram data
+Tram positions come from Nagasaki Electric Tramway's operation map (naga-den-spmap.com), read live in the browser.

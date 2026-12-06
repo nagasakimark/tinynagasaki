@@ -620,6 +620,100 @@ const HOME = {x: 12600, y: 6500, s: 0.075};   // the whole harbour
 
 // ---------- traffic: cars drive the real road network; boats sail between the real piers ----------
 let TRAFFIC = null;
+
+// ---- live trams: Nagasaki Electric Tramway's own operation map (naga-den-spmap.com) says, for every tram, which stop it is at
+// or which two stops it is between. We place each tram on the real track at that stop, or glide it along the track towards the next one.
+const LIVE_URL = 'https://www.naga-den-spmap.com/api/';
+const ROUTE_COL = {1: [.2, .45, .78], 3: [.82, .22, .2], 4: [.92, .72, .15], 5: [.25, .6, .35]};
+async function startLiveTrams() {
+  const T = TRAFFIC; let master;
+  try { master = await (await fetch(LIVE_URL + 'master')).json(); } catch (e) { console.warn('live trams unavailable, using pretend trams', e); return; }
+  const la0 = META.lat0 * Math.PI / 180, A = 6378137, E2 = 6.69437999014e-3, s2 = Math.sin(la0) ** 2;
+  const MR = A * (1 - E2) / (1 - E2 * s2) ** 1.5, NR = A / Math.sqrt(1 - E2 * s2);
+  const en = (lat, lon) => [(lon - META.lon0) * Math.PI / 180 * NR * Math.cos(la0), (lat - META.lat0) * Math.PI / 180 * MR];
+  // every stop: the nearest point on each track within 30 m
+  const ST = new Map();
+  for (const st of master.stations) {
+    const [e, n] = en(st.latitude, st.longtitude), c = [];
+    T.TR.forEach((q, i) => { const f = q.f; let best = 1e9, bs = 0;
+      for (let k = 0; k + 1 < q.cum.length; k++) { const ax = f[k * 4 + 2], ay = f[k * 4 + 3], bx = f[k * 4 + 6], by = f[k * 4 + 7], dx = bx - ax, dy = by - ay, L2 = dx * dx + dy * dy || 1;
+        const t = Math.max(0, Math.min(1, ((e - ax) * dx + (n - ay) * dy) / L2)), d = Math.hypot(ax + dx * t - e, ay + dy * t - n);
+        if (d < best) { best = d; bs = q.cum[k] + t * (q.cum[k + 1] - q.cum[k]); } }
+      if (best < 30) c.push({r: i, s: bs}); });
+    if (c.length) ST.set(st.station_no, c);
+  }
+  // shortest way along the track (respecting each track's direction) from a place to another
+  const nodes = new Map(); T.TR.forEach((q, i) => { for (const nd of [q.a, q.b]) if (!nodes.has(nd)) nodes.set(nd, []);
+    if (q.ok !== -1) nodes.get(q.a).push([q.b, i, 1, q.len]); if (q.ok !== 1) nodes.get(q.b).push([q.a, i, -1, q.len]); });
+  const route = (from, to, maxLen = 4000) => {
+    const q0 = T.TR[from.r]; let best = null;
+    for (const dir of [1, -1]) {
+      if (q0.ok && q0.ok !== dir) continue; if (from.dir && from.dir !== dir) continue;
+      if (from.r === to.r && (to.s - from.s) * dir >= 0) { const L = Math.abs(to.s - from.s); if (!best || L < best.len) best = {segs: [{r: from.r, a: from.s, b: to.s}], len: L}; continue; }
+      const start = dir > 0 ? q0.b : q0.a, d0 = dir > 0 ? q0.len - from.s : from.s;
+      const dist = new Map([[start, d0]]), prev = new Map(), open = [[d0, start]];
+      while (open.length) { open.sort((x, y) => x[0] - y[0]); const [d, nd] = open.shift(); if (d > dist.get(nd) || d > maxLen) continue;
+        for (const [nx, pi, dr, L] of nodes.get(nd) || []) { const dd = d + L; if (dd < (dist.has(nx) ? dist.get(nx) : 1e9)) { dist.set(nx, dd); prev.set(nx, [nd, pi, dr]); open.push([dd, nx]); } } }
+      const qt = T.TR[to.r];
+      for (const [nd, dr] of [[qt.a, 1], [qt.b, -1]]) {
+        if (qt.ok && qt.ok !== dr) continue; if (!dist.has(nd)) continue;
+        const L = dist.get(nd) + (dr > 0 ? to.s : qt.len - to.s); if (best && L >= best.len) continue;
+        const segs = [{r: to.r, a: dr > 0 ? 0 : qt.len, b: to.s}]; let cur = nd;
+        while (cur !== start) { const [pn, pi, pd] = prev.get(cur); segs.unshift({r: pi, a: pd > 0 ? 0 : T.TR[pi].len, b: pd > 0 ? T.TR[pi].len : 0}); cur = pn; }
+        segs.unshift({r: from.r, a: from.s, b: dir > 0 ? q0.len : 0}); best = {segs, len: L};
+      }
+    }
+    if (best) { let acc = 0; for (const g of best.segs) { g.o = acc; acc += Math.abs(g.b - g.a); } }
+    return best && best.len <= maxLen ? best : null;
+  };
+  const between = (A_, B_) => { let best = null; for (const a of ST.get(A_) || []) for (const b of ST.get(B_) || []) { const p = route(a, b, 2500); if (p && (!best || p.len < best.len)) best = p; } return best; };
+  const nameNo = new Map();
+  const live = new Map();
+  T.trs.length = 0; T.live = true; T.liveRoute = route;
+  async function poll() {
+    let data; try { data = await (await fetch(LIVE_URL + 'location_data', {cache: 'no-store'})).json(); } catch (e) { setTimeout(poll, 30000); return; }
+    const seen = new Set();
+    for (const v of Object.values(data.datas)) for (const t of v.trains) {
+      for (const x of t.arriving_estimate || []) nameNo.set(x.en, x.no);
+      const id = t.train_no; seen.add(id);
+      const F = t.station_no, Lno = t.station_name_former === t.station_name_latter ? F : nameNo.get(t.station_name_latter_en);
+      const list = (t.arriving_estimate || []).map(x => x.no), at = list.indexOf(F), next = at >= 0 && at + 1 < list.length ? list[at + 1] : null;
+      let tr = live.get(id);
+      const goal = Lno === F ? (next ? between(F, next) : null) : between(F, Lno);   // the stretch of track it is on (or about to leave)
+      if (!goal) { if (tr) tr.hide = true; continue; }
+      const stopped = Lno === F;
+      if (!tr) {                                           // new: put it straight there
+        tr = {id, L: 13, W: 2.3, H: 3.3, kind: 23, tram: true, fade: 0, lo: null, c: ROUTE_COL[t.course] || [.25, .55, .38], path: goal, pd: stopped ? 0 : goal.len * .5, target: 0, r: 0, s: 0, dir: 1};
+        live.set(id, tr); T.trs.push(tr);
+      } else if (tr.path) {                                // known: carry on from where it is now to the new spot
+        const here = {r: tr.r, s: tr.s, dir: tr.dir}, end = stopped ? {r: goal.segs[0].r, s: goal.segs[0].a} : {r: goal.segs.at(-1).r, s: goal.segs.at(-1).b};
+        const p = route(here, end, 3000);
+        if (p) { tr.path = p; tr.pd = 0; } else { tr.path = goal; tr.pd = stopped ? 0 : goal.len * .5; }
+      }
+      tr.hide = false; tr.c = ROUTE_COL[t.course] || tr.c;
+      tr.info = {route: t.course, to: t.destination_name_en, toJa: t.destination_name_ja, at: t.station_name_former_en, next: t.station_name_latter_en, stopped};
+      tr.target = stopped ? (tr.path === goal ? 0 : tr.path.len) : Math.max(tr.pd, tr.path.len - (tr.path === goal ? goal.len * .12 : between(F, Lno).len * .12));
+      place(tr);
+    }
+    for (const [id, tr] of live) if (!seen.has(id)) tr.hide = true;   // finished for the day or back at the depot
+    setTimeout(poll, 15000);
+  }
+  poll();
+}
+function place(tr) {                                       // (piece, distance, direction) for where the tram is along its path
+  const p = tr.path; let d = Math.max(0, Math.min(p.len, tr.pd)), g = p.segs[0];
+  for (const x of p.segs) { if (d >= x.o) g = x; else break; }
+  const L = Math.abs(g.b - g.a), k = L ? Math.min(1, (d - g.o) / L) : 0;
+  tr.r = g.r; tr.dir = g.b >= g.a ? 1 : -1; tr.s = g.a + (g.b - g.a) * k;
+}
+function stepLive(dt) {
+  for (const tr of TRAFFIC.trs) {
+    tr.fade = tr.hide ? Math.max(0, tr.fade - dt) : Math.min(1, tr.fade + dt);
+    if (!tr.path) continue;
+    const left = tr.target - tr.pd, v = left > 400 ? 30 : left > 0 ? Math.min(8, .5 + left * .4) : 0;   // glide, slow down into the stop
+    tr.pd = Math.min(tr.target, tr.pd + v * dt); place(tr);
+  }
+}
 function initTraffic(roads, boats, trams) {
   const S0 = META.m_per_px, r = META.right, u = META.up;
   const P = (e, n) => [(e * r[0] + n * r[1]) / S0, -(e * u[0] + n * u[1]) / S0];       // ground metres -> map px
@@ -663,6 +757,8 @@ function initTraffic(roads, boats, trams) {
   const trs = [];
   TR.forEach((q, i) => { if (q.len > 300 && rand() < .45) trs.push({r: i, s: rand() * q.len, dir: q.ok || (rand() < .5 ? 1 : -1), fade: 1, lo: null, v0: 8, v: 0, L: 13, W: 2.3, H: 3.3, kind: 23, c: TCOL[Math.floor(rand() * TCOL.length)], wait: 0, tram: true}); });
   TRAFFIC = {cars, bts, R, adj, P, Pinv, rand, inst, ibuf, vao, last: 0, TR, tadj, trs};
+  if (TR.length) startLiveTrams();
+  window.tnTrams = () => TRAFFIC.trs.filter(t => !t.hide && t.info).map(t => ({id: t.id, route: t.info.route, to: t.info.to, at: t.info.at, next: t.info.next, stopped: t.info.stopped, x: Math.round(t.path ? 0 : 0), r: t.r, s: Math.round(t.s), pd: Math.round(t.pd), target: Math.round(t.target), len: Math.round(t.path.len)}));
 }
 function stepTraffic(now, x0, y0, x1, y1) {
   const T = TRAFFIC, dt = Math.min(.1, (now - (T.last || now)) / 1000) * (reduce ? 0 : 1); T.last = now;
@@ -726,7 +822,7 @@ function stepTraffic(now, x0, y0, x1, y1) {
       }
     }
   };
-  if (dt > 0) { move(T.cars, T.R, T.adj, false); move(T.trs, T.TR, T.tadj, true); }
+  if (dt > 0) { move(T.cars, T.R, T.adj, false); if (T.live) stepLive(dt); else move(T.trs, T.TR, T.tadj, true); }
   if (showCars) for (const [list, Rs] of [[T.cars, T.R], [T.trs, T.TR]]) for (const c of list) {
     const q = Rs[c.r]; if (q.tunnel) continue;
     const p = at(q, c.s);
