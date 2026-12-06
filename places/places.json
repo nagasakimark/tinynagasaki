@@ -29,8 +29,8 @@
   "lookja": "山頂のテレビ塔と、丸い展望台。",
   "x": 7998,
   "y": 1402,
-  "easy": "This is Mt. Inasa. It is a mountain. You can see the whole city from the top. The night view is famous.",
-  "easyja": "いなさ山です。山の上から 長崎の町ぜんぶが 見えます。夜けいが ゆうめいです。"
+  "easy": "This is Mt. Inasa. It is a mountain. You can see the whole city from the top. The night view is famous. The observation deck is free.",
+  "easyja": "いなさ山です。山の上から 長崎の町ぜんぶが 見えます。夜けいが ゆうめいです。 てんぼうだいは 無料です。"
  },
  {
   "id": "dejima",
@@ -125,8 +125,8 @@
   "lookja": "近くの川の石垣にかくれている、ハートの形の石。",
   "x": 17175,
   "y": 5807,
-  "easy": "This is Meganebashi. It is a stone bridge. It is very old. Look at the water. It looks like glasses!",
-  "easyja": "めがねばしです。石のはしです。とても古いです。川を 見てください。めがねに 見えます！"
+  "easy": "This is Meganebashi. It is a stone bridge. It is very old. Look at the water. It looks like glasses! Look for the heart stone in the river wall! You can also try chirin-chirin ice here.",
+  "easyja": "めがねばしです。石のはしです。とても古いです。川を 見てください。めがねに 見えます！ 川の石がきに ハートの石が あるよ。さがしてみよう！ チリンチリンアイスも 食べられます。"
  },
  {
   "id": "chinatown",
@@ -140,8 +140,8 @@
   "lookja": "町の東西南北にある、色あざやかな4つの門。",
   "x": 15988,
   "y": 7109,
-  "easy": "This is Chinatown. You can eat Chinese food here. Try champon and kakuni-manju. It is colorful.",
-  "easyja": "中華街です。中国りょうりが 食べられます。ちゃんぽんや 角煮まんじゅうを 食べてみよう。カラフルです。"
+  "easy": "This is Chinatown. You can eat Chinese food here. Try champon and kakuni-manju. It is colorful. In winter, the Lantern Festival is here.",
+  "easyja": "中華街です。中国りょうりが 食べられます。ちゃんぽんや 角煮まんじゅうを 食べてみよう。カラフルです。 冬には ランタンフェスティバルが あります。"
  },
  {
   "id": "hamanomachi",
@@ -537,5 +537,37 @@
   "y": 9378,
   "easy": "This is Nabekanmuriyama Park. It is on a hill. You can see the harbor and Megami Bridge.",
   "easyja": "なべかんむり山公園です。山の上に あります。長崎港と めがみ大はしが 見えます。"
+ },
+ {
+  "id": "footbath",
+  "en": "Stadium City Foot Bath",
+  "ja": "長崎スタジアムシティ 屋上足湯",
+  "cat": "Free fun",
+  "catja": "無料で楽しい",
+  "year": "2024",
+  "ylabel": "Opened",
+  "fact": "Nagasaki Stadium City opened in October 2024 around the new football stadium. On the roof of the STADIUM CITY SOUTH building there is a free foot bath filled with natural hot-spring water from 1,500 m underground. You can sit with your feet in the warm water and look out over the city, the harbour and Mt. Inasa. Next to it is a small play area for children, and the stadium itself has a 258 m zipline that flies over the pitch.",
+  "factja": "長崎スタジアムシティは2024年10月、新しいサッカースタジアムのまわりにオープンしました。「スタジアムシティサウス」の屋上には、地下1,500メートルからわく天然温泉の足湯があり、無料で入れます。あたたかいお湯に足をつけながら、町や港、稲佐山をながめられます。となりには子どもの遊び場もあり、スタジアムには芝生の上を飛ぶ258メートルのジップラインもあります。",
+  "look": "The rooftop of the building at the south end of Stadium City, right next to the football stadium.",
+  "lookja": "スタジアムのすぐ南にある建物の屋上を見てみよう。",
+  "easy": "This is Stadium City. On the roof, there is a foot bath. It's free! Put your feet in the warm water. You can see the city and the mountains.",
+  "easyja": "長崎スタジアムシティです。屋上に 足湯が あります。無料です！あたたかい お湯に 足を 入れて、町や 山を 見よう。",
+  "x": 13775,
+  "y": 2095
+ },
+ {
+  "id": "wharf",
+  "en": "Dejima Wharf",
+  "ja": "出島ワーフ",
+  "cat": "Free fun",
+  "catja": "無料で楽しい",
+  "fact": "A wooden boardwalk along the harbour next to Dejima, lined with cafés and restaurants. It is free to walk along, and you can watch ferries, tugboats and cruise ships come and go. In the evening the sunset over Mt. Inasa is beautiful from here.",
+  "factja": "出島のとなり、港ぞいにある木の遊歩道で、カフェやレストランがならんでいます。歩くのは無料で、フェリーやタグボート、クルーズ船が出入りするのを見られます。夕方は稲佐山にしずむ夕日がきれいです。",
+  "look": "The long wooden walkway at the water's edge, just west of Dejima.",
+  "lookja": "出島の西がわ、海ぞいの 長い木の道をさがそう。",
+  "easy": "This is Dejima Wharf. It is a wooden walkway by the sea. You can watch big ships and small boats. It's free!",
+  "easyja": "出島ワーフです。海のそばの 木の道です。大きい船や 小さい船が 見られます。無料です！",
+  "x": 13782,
+  "y": 6031
  }
 ]

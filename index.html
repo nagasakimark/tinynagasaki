@@ -16,7 +16,7 @@ body{background:linear-gradient(#8fc4ec,#cfe8f7 60%,#e6f3fb)}
 #gl.drag{cursor:grabbing}
 #over{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
 #pins{position:fixed;inset:0;pointer-events:none;overflow:hidden}
-.pin{position:absolute;left:0;top:0;pointer-events:auto;cursor:pointer;display:flex;align-items:center;gap:6px;transform:translate(-6px,-6px);border:0;background:none;padding:0;font:inherit;color:inherit}
+.pin{position:absolute;left:0;top:0;pointer-events:none;cursor:pointer;display:flex;align-items:center;gap:6px;transform:translate(-6px,-6px);border:0;background:none;padding:0;font:inherit;color:inherit}
 .pin i{width:12px;height:12px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 2.5px #fff,0 2px 6px rgb(0 0 0/.35);flex:none}
 .pin b{font:600 12px/1 var(--sans);background:rgb(255 255 255/.94);padding:5px 8px;border-radius:7px;box-shadow:0 2px 8px rgb(0 0 0/.18);white-space:nowrap;opacity:0;transition:opacity .15s}
 .pin b small{font:500 11px var(--ja);color:var(--muted);margin-left:5px}
@@ -1054,7 +1054,19 @@ cv.addEventListener('pointermove', e => {
   pts.set(e.pointerId, {x: e.clientX, y: e.clientY});
   if (pts.size === 2 && pinch0) { const [a, b] = [...pts.values()]; const d = Math.hypot(a.x - b.x, a.y - b.y); zoomAt(d / pinch0, (a.x + b.x) / 2, (a.y + b.y) / 2); pinch0 = d; }
 });
-const up = e => { pts.delete(e.pointerId); if (pts.size < 2) pinch0 = null; if (!pts.size) { cv.classList.remove('drag'); if (moved < 4 && e.type === 'pointerup') closePlace(); saveHash(); } };
+// pins never block dragging or zooming: a tap (no drag) is checked against the dots and their labels here
+function pinAt(x, y) {
+  let best = null, bd = 18;
+  for (const p of PLACES) { if (!p.el || p.el.style.display === 'none') continue;
+    const r = p.el.firstChild.getBoundingClientRect(); if (!r.width) continue;
+    const d = Math.hypot(x - (r.left + r.width / 2), y - (r.top + r.height / 2)); if (d < bd) { bd = d; best = p; }
+    const lb = p.el.lastChild.getBoundingClientRect();
+    if (!best && getComputedStyle(p.el.lastChild).opacity > .5 && x >= lb.left && x <= lb.right && y >= lb.top && y <= lb.bottom) best = p; }
+  return best;
+}
+cv.addEventListener('pointermove', e => { if (!pts.size) cv.style.cursor = pinAt(e.clientX, e.clientY) ? 'pointer' : ''; });
+const up = e => { pts.delete(e.pointerId); if (pts.size < 2) pinch0 = null; if (!pts.size) { cv.classList.remove('drag');
+  if (moved < 4 && e.type === 'pointerup') { const p = pinAt(e.clientX, e.clientY); if (p) openPlace(p, false); else closePlace(); } saveHash(); } };
 cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
 function zoomAt(f, sx, sy) { const [mx, my] = toMap(sx, sy); S.s *= f; clampView(); const [nx, ny] = toMap(sx, sy); S.cx += mx - nx; S.cy += my - ny; clampView(); }
 cv.addEventListener('wheel', e => { e.preventDefault(); anim = null; zoomAt(Math.exp(-e.deltaY * (e.ctrlKey ? 0.01 : 0.0015)), e.clientX, e.clientY); clearTimeout(cv._t); cv._t = setTimeout(saveHash, 300); }, {passive: false});
