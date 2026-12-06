@@ -76,6 +76,10 @@ body.outline .legend{display:flex}
 .pl-tabs button{border:0;background:transparent;font:600 12px var(--sans);padding:6px 12px;border-radius:999px;cursor:pointer;color:var(--ink)}
 .pl-tabs button[aria-pressed=true]{background:#fff;box-shadow:0 1px 3px rgb(0 0 0/.15)}
 .pl-panel[data-lang=en] .ja-only,.pl-panel[data-lang=ja] .en-only{display:none}
+.pl-panel[data-level=easy] .more-only,.pl-panel[data-level=more] .easy-only{display:none}
+.pl-easy{margin:0;font:500 16.5px/1.6 var(--sans)}
+.pl-easyja{margin:0;font:500 16px/1.9 var(--ja);color:#2b3640}
+.pl-opts{display:flex;gap:8px;flex-wrap:wrap}
 .pl-actions{display:flex;gap:8px}
 .btn{display:inline-flex;align-items:center;gap:7px;height:38px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:transparent;color:var(--ink);font:600 13px var(--sans);cursor:pointer}
 .btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
@@ -128,15 +132,18 @@ button:focus-visible{outline:3px solid #1f7ae0;outline-offset:2px}
   <button id="tOut" aria-pressed="false" aria-label="Show what is new in this update" title="Show what is new in this update"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-dasharray="3 2.5"><rect x="4" y="4" width="16" height="16" rx="2"/></svg></button>
   <button id="tLab" aria-pressed="true" aria-label="Place names" title="Place names"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h10M4 18h13"/></svg></button>
 </div>
-<section class="pl-panel" id="panel" hidden aria-live="polite" data-lang="en">
+<section class="pl-panel" id="panel" hidden aria-live="polite" data-lang="en" data-level="easy">
   <div class="pl-meta"><span class="no" id="pNo"></span><span id="pCat"></span><button id="pClose" aria-label="Close">×</button></div>
   <figure class="pl-pic"><canvas id="pPic" width="174" height="130"></canvas></figure>
   <div><h2 id="pName"></h2><p class="pl-where" id="pJa"></p></div>
   <ul class="pl-facts" id="pFacts"></ul>
-  <div class="pl-tabs" role="group" aria-label="Language"><button id="lEn" aria-pressed="true">English</button><button id="lJa" aria-pressed="false">日本語</button></div>
-  <p class="pl-fact en-only" id="pFact"></p>
-  <p class="pl-factja ja-only" id="pFactJa"></p>
-  <p class="pl-look" id="pLookBox"><b class="en-only">Look for</b><b class="ja-only">さがしてみよう</b><span class="en-only" id="pLook" style="font:inherit;color:inherit;margin:0"></span><span class="ja-only" id="pLookJa" style="margin:0"></span></p>
+  <div class="pl-opts"><div class="pl-tabs" role="group" aria-label="Language"><button id="lEn" aria-pressed="true">English</button><button id="lJa" aria-pressed="false">日本語</button></div>
+  <div class="pl-tabs" role="group" aria-label="Reading level"><button id="vEasy" aria-pressed="true">Easy · やさしい</button><button id="vMore" aria-pressed="false">More · くわしい</button></div></div>
+  <p class="pl-easy en-only easy-only" id="pEasy"></p>
+  <p class="pl-easyja ja-only easy-only" id="pEasyJa"></p>
+  <p class="pl-fact en-only more-only" id="pFact"></p>
+  <p class="pl-factja ja-only more-only" id="pFactJa"></p>
+  <p class="pl-look more-only" id="pLookBox"><b class="en-only">Look for</b><b class="ja-only">さがしてみよう</b><span class="en-only" id="pLook" style="font:inherit;color:inherit;margin:0"></span><span class="ja-only" id="pLookJa" style="margin:0"></span></p>
   <div class="pl-actions"><button class="btn primary" id="pFly">Fly here</button></div>
 </section>
 <div class="pl-strip" id="strip"><button class="pl-fold" id="fold" aria-label="Hide places">▾</button>
@@ -215,18 +222,62 @@ void main(){
 
 // pass 1b: cars and boats (instanced, drawn into their own layer)
 const PS = prog(`#version 300 es
-in vec2 a; in vec2 ip, il, iw; in float ik, iz; in vec4 ic;
-uniform vec2 res, cen; uniform float sc; out vec2 uv; flat out float k, zz; flat out vec4 col;
-void main(){ uv = a*2.-1.; k = ik; col = ic; zz = iz;
+in vec2 a; in vec2 ip, il, iw; in float ik, iz, ih; in vec4 ic;
+uniform vec2 res, cen; uniform float sc; out vec2 uv; flat out float k, zz; flat out vec4 col; flat out vec2 up;
+void main(){ uv = a*2.-1.; k = ik; col = ic; zz = iz; up = vec2(0.);
+  if(ik > 19.5){                                // vehicle: footprint plus its height straight up the screen, in footprint units
+    float det = il.x*iw.y - il.y*iw.x; vec2 U = vec2(0., -ih);
+    up = vec2((U.x*iw.y - U.y*iw.x)/det, (il.x*U.y - il.y*U.x)/det);
+    vec2 lo = vec2(-1.1) + min(up, 0.), hi = vec2(1.1) + max(up, 0.); uv = mix(lo, hi, a);
+  }
   vec2 p = ip + il*uv.x + iw*uv.y; vec2 s = (p-cen)*sc + res*.5; vec2 c = s/res*2.-1.; gl_Position = vec4(c.x,-c.y,0,1); }`,
 `#version 300 es
-precision highp float; in vec2 uv; flat in float k, zz; flat in vec4 col;
+precision highp float; in vec2 uv; flat in float k, zz; flat in vec4 col; flat in vec2 up;
+// one solid piece of a vehicle: footprint box b (centre c), from height h0 to h1 (0..1 of the vehicle's height)
+float inside(vec2 p, vec2 c, vec2 b, float h, float h0, float h1){ vec2 d = abs(p-c)-b; return (max(d.x,d.y) < 0. && h >= h0 && h <= h1) ? 1. : 0.; }
 layout(location=0) out vec4 o0; layout(location=1) out vec4 o1;
 float box(vec2 p, vec2 b, float r){ vec2 d = abs(p)-b+r; return length(max(d,0.))+min(max(d.x,d.y),0.)-r; }
 void main(){
   vec2 p = uv; vec3 c; float a = 0., lamp = 0., boat = 0.;
   float aa = fwidth(p.x)+fwidth(p.y);
-  if(k < .5){                                   // car: body, roof, windscreen, lights
+  if(k > 19.5){                                 // vehicles drawn as little solid models: look down from the top, the first solid hit is what you see
+    const int N = 18; float dh = 1./float(N); float hit = -1.; int part = 0; vec2 q = vec2(0.);
+    for(int i = 0; i <= N; i++){
+      float h = 1. - float(i)*dh; q = uv - up*h; int pt = 0;
+      if(k < 20.5){                             // car: body (lower half) and glass cabin
+        if(inside(q, vec2(-.12,0.), vec2(.52,.78), h, .5, 1.) > 0.) pt = 2;
+        else if(inside(q, vec2(0.), vec2(1.,.92), h, 0., .52) > 0.) pt = 1;
+      } else if(k < 21.5){                      // van or truck: cab at the front, tall box behind
+        if(inside(q, vec2(-.3,0.), vec2(.7,.95), h, 0., 1.) > 0.) pt = 3;
+        else if(inside(q, vec2(.72,0.), vec2(.28,.92), h, 0., .78) > 0.) pt = 4;
+      } else {                                  // tram or bus: one long body with a band of windows
+        if(inside(q, vec2(0.), vec2(1.,.95), h, 0., 1.) > 0.) pt = 5;
+      }
+      if(pt > 0){ hit = h; part = pt; break; }
+    }
+    if(hit < 0.){                               // nothing there: a soft contact shadow under the vehicle
+      float d = box(uv, vec2(1.05,.98), .3); a = (1.-smoothstep(-.15,.05,d))*.28; c = vec3(0.);
+    } else {
+      a = 1.; vec3 body = col.rgb; vec3 glass = vec3(.17,.22,.3);
+      float top = (part == 2 || part == 3 || part == 5) ? 1. : part == 1 ? .52 : .78;
+      bool isTop = hit > top - dh*1.5;
+      vec2 e = q;                               // where on the side we are
+      if(part == 1){ c = isTop ? body*1.08 : body*.72;
+        if(!isTop && e.x > .9) { c = hit > .25 ? vec3(1.,.97,.85) : body*.6; lamp = hit > .25 && abs(e.y) > .45 ? 1. : 0.; }
+        if(!isTop && e.x < -.9 && abs(e.y) > .5 && hit > .25) { c = vec3(.75,.1,.1); lamp = .5; } }
+      else if(part == 2){ c = isTop ? mix(body, vec3(1.), .12) : glass; if(!isTop && hit > .92) c = body*.8; }
+      else if(part == 3){ c = isTop ? vec3(.93) : vec3(.84); if(isTop) c = mix(c, body, .15); }
+      else if(part == 4){ c = isTop ? body : (hit > .4 ? glass : body*.75); if(!isTop && e.x > .99 && hit < .3) { c = vec3(1.,.97,.85); lamp = 1.; } }
+      else {
+        if(isTop) c = vec3(.86,.88,.9);
+        else { c = hit > .48 && hit < .82 ? glass : body*.85; if(hit > .48 && hit < .82 && fract(e.x*4.5) < .12) c = body*.9;
+               if(hit < .2) c = body*.6; if(k > 22.5 && hit < .48 && hit > .3) c = vec3(.93,.9,.8)*.9;   // tram: cream band
+               if(e.x > .98 && hit > .2 && hit < .35 && abs(e.y) > .5) { c = vec3(1.,.97,.85); lamp = 1.; } }
+      }
+      // dark outline round the silhouette, like the drawn buildings
+      vec2 qq = uv - up*clamp(hit,0.,1.); float edge = box(qq, vec2(1.,1.), 0.); if(edge > -.07 && !isTop) c *= .8;
+    }
+  } else if(k < .5){                                   // car: body, roof, windscreen, lights
     float d = box(p, vec2(1.,1.), .35); a = smoothstep(aa,-aa,d);
     c = col.rgb;
     if(box(p-vec2(-.1,0.), vec2(.45,.72), .2) < 0.) c = mix(c, vec3(1.), .18);
@@ -515,7 +566,7 @@ function draw(now) {
   const nSpr = TRAFFIC ? stepTraffic(now, mx0, my0, mx1, my1) : 0;
   if (nSpr) {
     gl.useProgram(PS); gl.uniform2f(U(PS, 'res'), W, H); gl.uniform2f(U(PS, 'cen'), S.cx, S.cy); gl.uniform1f(U(PS, 'sc'), sc);
-    gl.bindVertexArray(TRAFFIC.vao); gl.bindBuffer(gl.ARRAY_BUFFER, TRAFFIC.ibuf); gl.bufferSubData(gl.ARRAY_BUFFER, 0, TRAFFIC.inst, 0, nSpr * 12);
+    gl.bindVertexArray(TRAFFIC.vao); gl.bindBuffer(gl.ARRAY_BUFFER, TRAFFIC.ibuf); gl.bufferSubData(gl.ARRAY_BUFFER, 0, TRAFFIC.inst, 0, nSpr * 13);
     gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, nSpr); gl.disable(gl.BLEND);
     gl.bindVertexArray(null);
   }
@@ -569,7 +620,7 @@ const HOME = {x: 12600, y: 6500, s: 0.075};   // the whole harbour
 
 // ---------- traffic: cars drive the real road network; boats sail between the real piers ----------
 let TRAFFIC = null;
-function initTraffic(roads, boats) {
+function initTraffic(roads, boats, trams) {
   const S0 = META.m_per_px, r = META.right, u = META.up;
   const P = (e, n) => [(e * r[0] + n * r[1]) / S0, -(e * u[0] + n * u[1]) / S0];       // ground metres -> map px
   const det = (r[0] * -u[1]) - (r[1] * -u[0]);
@@ -582,32 +633,43 @@ function initTraffic(roads, boats) {
   const PAL = [[.94, .95, .96], [.94, .95, .96], [.94, .95, .96], [.75, .77, .8], [.75, .77, .8], [.13, .14, .16], [.13, .14, .16], [.45, .47, .5], [.22, .35, .62], [.72, .16, .14], [.86, .8, .66], [.95, .78, .2], [.28, .5, .32]];
   const cars = [];
   for (let i = 0; i < R.length; i++) {
-    const q = R[i], per = q.w >= 13 ? 45 : q.w >= 8 ? 80 : 170;
-    let n = q.len / per; n = Math.floor(n) + (rand() < n % 1 ? 1 : 0);
-    for (let k = 0; k < n; k++) {
-      const big = rand() < .07, c = big ? (rand() < .5 ? [.3, .55, .35] : [.92, .92, .92]) : PAL[Math.floor(rand() * PAL.length)];
-      cars.push({r: i, s: rand() * q.len, dir: rand() < .5 ? 1 : -1, seg: 0, fade: 1, v: (q.w >= 8 ? 9 : 6) * (.75 + rand() * .5), L: big ? 10 : 4.3, W: big ? 2.4 : 1.75, c});
+    const q = R[i]; if (q.tunnel) continue; const per = q.w >= 13 ? 40 : q.w >= 8 ? 70 : 150;
+    for (const dir of [1, -1]) {                      // each direction gets its own evenly spaced cars, so none start on top of each other
+      let n = q.len / per / 2; n = Math.floor(n) + (rand() < n % 1 ? 1 : 0);
+      for (let k = 0; k < n; k++) {
+        const big = rand() < .08, c = big ? (rand() < .5 ? [.95, .95, .95] : [.3, .5, .72]) : PAL[Math.floor(rand() * PAL.length)];
+        cars.push({r: i, s: (k + .5 + (rand() - .5) * .4) * q.len / n, dir, fade: 1, lo: null, v0: (q.w >= 8 ? 11 : 7) * (.85 + rand() * .3), v: 0,
+                   L: big ? 7.5 : 4.4, W: big ? 2.2 : 1.8, H: big ? 2.6 : 1.5, kind: big ? 21 : 20, c});
+      }
     }
   }
   // boats
   const routes = boats.routes.map(f => { const n = f.length / 2, cum = new Float32Array(n); for (let k = 1; k < n; k++) cum[k] = cum[k - 1] + Math.hypot(f[2 * k] - f[2 * k - 2], f[2 * k + 1] - f[2 * k - 1]); return {f, cum, len: cum[n - 1]}; });
   const BOAT = {0: [9, 3, [.95, .95, .95]], 1: [80, 15, [.95, .96, .97]], 2: [28, 9, [.85, .2, .2]], 3: [200, 28, [.97, .97, .98]], 4: [24, 8, [.25, .3, .4]], 5: [32, 8, [.2, .45, .75]]};
   const bts = boats.boats.map(b => ({...b, R: routes[b.r], spec: BOAT[b.kind], c: b.kind === 0 ? [[.95, .95, .95], [.9, .5, .2], [.3, .5, .8], [.95, .95, .95]][Math.floor(rand() * 4)] : BOAT[b.kind][2]}));
-  const MAX = cars.length * 3 + bts.length * 2 + 8;
-  const inst = new Float32Array(MAX * 12), ibuf = gl.createBuffer(), vao = gl.createVertexArray();
+  const MAX = cars.length + bts.length * 2 + 200;
+  const inst = new Float32Array(MAX * 13), ibuf = gl.createBuffer(), vao = gl.createVertexArray();
   gl.bindVertexArray(vao);
   gl.bindBuffer(gl.ARRAY_BUFFER, quad); const la = gl.getAttribLocation(PS, 'a'); gl.enableVertexAttribArray(la); gl.vertexAttribPointer(la, 2, gl.FLOAT, false, 0, 0);
   gl.bindBuffer(gl.ARRAY_BUFFER, ibuf); gl.bufferData(gl.ARRAY_BUFFER, inst.byteLength, gl.DYNAMIC_DRAW);
-  let off = 0; for (const [nm, sz] of [['ip', 2], ['il', 2], ['iw', 2], ['ik', 1], ['iz', 1], ['ic', 4]]) { const l = gl.getAttribLocation(PS, nm); gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, sz, gl.FLOAT, false, 48, off * 4); gl.vertexAttribDivisor(l, 1); off += sz; }
+  let off = 0; for (const [nm, sz] of [['ip', 2], ['il', 2], ['iw', 2], ['ik', 1], ['iz', 1], ['ih', 1], ['ic', 4]]) { const l = gl.getAttribLocation(PS, nm); gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, sz, gl.FLOAT, false, 52, off * 4); gl.vertexAttribDivisor(l, 1); off += sz; }
   gl.bindVertexArray(null);
-  TRAFFIC = {cars, bts, R, adj, P, Pinv, rand, inst, ibuf, vao, last: 0};
+  // trams on the real tram lines: run to the end of the line and back, stopping at each stop
+  const TR = trams ? trams.p.map((f, i) => { const n = f.length / 4, cum = new Float32Array(n); for (let k = 1; k < n; k++) cum[k] = cum[k - 1] + Math.hypot(f[k * 4 + 2] - f[k * 4 - 2], f[k * 4 + 3] - f[k * 4 - 1]);
+    return {f, cum, len: cum[n - 1], w: 7, a: trams.a[i], b: trams.b[i], z: trams.z[i], stops: [], ok: trams.ok ? trams.ok[i] : 0}; }) : [];
+  if (trams) for (const [pi, sm] of trams.stops) TR[pi].stops.push(sm);
+  const tadj = new Map(); TR.forEach((q, i) => { for (const nd of [q.a, q.b]) { if (!tadj.has(nd)) tadj.set(nd, []); tadj.get(nd).push(i); } });
+  const TCOL = [[.25, .55, .38], [.25, .55, .38], [.2, .45, .7], [.85, .45, .2], [.9, .9, .88]];
+  const trs = [];
+  TR.forEach((q, i) => { if (q.len > 300 && rand() < .45) trs.push({r: i, s: rand() * q.len, dir: q.ok || (rand() < .5 ? 1 : -1), fade: 1, lo: null, v0: 8, v: 0, L: 13, W: 2.3, H: 3.3, kind: 23, c: TCOL[Math.floor(rand() * TCOL.length)], wait: 0, tram: true}); });
+  TRAFFIC = {cars, bts, R, adj, P, Pinv, rand, inst, ibuf, vao, last: 0, TR, tadj, trs};
 }
 function stepTraffic(now, x0, y0, x1, y1) {
   const T = TRAFFIC, dt = Math.min(.1, (now - (T.last || now)) / 1000) * (reduce ? 0 : 1); T.last = now;
   const out = T.inst; let n = 0; const m = 120 / Math.max(S.s, .02);
   x0 -= m; y0 -= m; x1 += m; y1 += m;
   const showCars = S.s >= .1, carA = Math.min(1, (S.s - .1) / .08);
-  const push = (x, y, lx, ly, wx, wy, k, c, a, z) => { const o = n * 12; out[o] = x; out[o + 1] = y; out[o + 2] = lx; out[o + 3] = ly; out[o + 4] = wx; out[o + 5] = wy; out[o + 6] = k; out[o + 7] = z || 0; out[o + 8] = c[0]; out[o + 9] = c[1]; out[o + 10] = c[2]; out[o + 11] = a; n++; };
+  const push = (x, y, lx, ly, wx, wy, k, c, a, z, h) => { const o = n * 13; out[o] = x; out[o + 1] = y; out[o + 2] = lx; out[o + 3] = ly; out[o + 4] = wx; out[o + 5] = wy; out[o + 6] = k; out[o + 7] = z || 0; out[o + 8] = h || 0; out[o + 9] = c[0]; out[o + 10] = c[1]; out[o + 11] = c[2]; out[o + 12] = a; n++; };
   const u = META.up, Sm = META.m_per_px, UP = u[2] / Sm;          // map px per metre of height (straight up the screen)
   const vis = [];
   // position on a road at distance s (metres from its start): screen px, ground metres, height
@@ -618,44 +680,70 @@ function stepTraffic(now, x0, y0, x1, y1) {
     return [f[i] + (f[j] - f[i]) * k, f[i + 1] + (f[j + 1] - f[i + 1]) * k, f[i + 2] + (f[j + 2] - f[i + 2]) * k, f[i + 3] + (f[j + 3] - f[i + 3]) * k,
             q.z ? q.z[lo] + (q.z[hi] - q.z[lo]) * k : 0];
   };
-  // ground direction leaving a junction along road ni
   const outDir = (nq, fromA) => { const p0 = at(nq, fromA ? 0 : nq.len), p1 = at(nq, fromA ? 12 : nq.len - 12); const l = Math.hypot(p1[2] - p0[2], p1[3] - p0[3]) || 1; return [(p1[2] - p0[2]) / l, (p1[3] - p0[3]) / l]; };
-  const respawn = c => { const i = Math.floor(T.rand() * T.R.length), q = T.R[i]; c.r = i; c.s = T.rand() * q.len; c.dir = T.rand() < .5 ? 1 : -1; c.fade = 0; };
-  for (const c of T.cars) {
-    let q = T.R[c.r]; c.s += c.dir * c.v * dt; c.fade = Math.min(1, c.fade + dt);
-    if (c.s < 0 || c.s > q.len) {                         // reached a junction: take a road that carries on in roughly the same direction
-      const end = c.s > q.len, nd = end ? q.b : q.a, over = end ? c.s - q.len : -c.s;
-      const inD = outDir(q, !end); inD[0] = -inD[0]; inD[1] = -inD[1];   // direction we arrive in
-      const opts = [];
-      for (const ni of (T.adj.get(nd) || [])) {
-        if (ni === c.r) continue; const nq = T.R[ni];
-        for (const fromA of [true, false]) {
-          if ((fromA ? nq.a : nq.b) !== nd) continue; const d = outDir(nq, fromA), cos = d[0] * inD[0] + d[1] * inD[1];
-          if (cos > -.35) opts.push([ni, fromA, 1.2 + cos]);       // straight on is likeliest, no sharp U-turns
-        }
-      }
-      if (!opts.length) { respawn(c); continue; }          // dead end: the car leaves and another one appears elsewhere
-      let tot = opts.reduce((a, o) => a + o[2], 0), pick = T.rand() * tot, o = opts[0];
-      for (const x of opts) { pick -= x[2]; if (pick <= 0) { o = x; break; } }
-      c.r = o[0]; q = T.R[c.r]; c.dir = o[1] ? 1 : -1; c.s = o[1] ? over : q.len - over;
+  // at a junction: carry on in roughly the same direction (straight on likeliest); turn back only where the line ends
+  const junction = (c, Rs, adj, tram) => {
+    let q = Rs[c.r]; const end = c.s > q.len, nd = end ? q.b : q.a, over = end ? c.s - q.len : -c.s;
+    const inD = outDir(q, !end); inD[0] = -inD[0]; inD[1] = -inD[1];
+    const opts = [];
+    for (const ni of (adj.get(nd) || [])) { if (ni === c.r) continue; const nq = Rs[ni];
+      for (const fromA of [true, false]) { if ((fromA ? nq.a : nq.b) !== nd) continue; const d = outDir(nq, fromA), cs = d[0] * inD[0] + d[1] * inD[1];
+        if (tram && nq.ok && nq.ok !== (fromA ? 1 : -1)) continue;
+        if (cs > (tram ? .5 : -.2)) opts.push([ni, fromA, tram ? 1 : .6 + Math.max(0, cs) ** 3 * 2]); } }
+    if (!opts.length && tram) {                          // end of the line: cross over to the other track and head back
+      const here = at(q, end ? q.len : 0); let best = null, bd = 40;
+      Rs.forEach((nq, ni) => { if (ni === c.r) return; for (const fromA of [true, false]) { if (nq.ok && nq.ok !== (fromA ? 1 : -1)) continue;
+        const pe = at(nq, fromA ? 0 : nq.len), dd = Math.hypot(pe[2] - here[2], pe[3] - here[3]); if (dd < bd) { bd = dd; best = [ni, fromA]; } } });
+      if (best) { c.r = best[0]; c.dir = best[1] ? 1 : -1; c.s = best[1] ? 0 : Rs[c.r].len; c.wait = 20; return; }
     }
-    if (!showCars || q.tunnel) continue;
+    if (!opts.length) { c.dir = -c.dir; c.s = end ? q.len : 0; if (tram) c.wait = 20; return; }
+    let pick = T.rand() * opts.reduce((a, o) => a + o[2], 0), o = opts[0];
+    for (const x of opts) { pick -= x[2]; if (pick <= 0) { o = x; break; } }
+    c.r = o[0]; q = Rs[c.r]; c.dir = o[1] ? 1 : -1; c.s = o[1] ? over : q.len - over;
+  };
+  // move one group of vehicles on a network: queue behind the one in front on the same road and direction
+  const move = (list, Rs, adj, tram) => {
+    const lanes = new Map();
+    for (const c of list) { const key = c.r * 2 + (c.dir > 0 ? 1 : 0); if (!lanes.has(key)) lanes.set(key, []); lanes.get(key).push(c); }
+    for (const L of lanes.values()) {
+      L.sort((a, b) => b.s * b.dir - a.s * a.dir);          // front first
+      let lead = null;
+      for (const c of L) {
+        let target = c.v0;
+        if (tram && c.wait > 0) { c.wait -= dt; target = 0; }
+        if (lead) { const gap = (lead.s - c.s) * c.dir - (lead.L + c.L) / 2;
+          target = Math.min(target, Math.max(0, (gap - 3) * .8)); }
+        c.v += Math.max(-8 * dt, Math.min(2.5 * dt, target - c.v));          // gentle acceleration, firm braking
+        let ds = c.v * dt;
+        if (lead) ds = Math.min(ds, Math.max(0, (lead.s - c.s) * c.dir - (lead.L + c.L) / 2 - 1.5));
+        if (tram && c.wait <= 0) {                       // reached a stop on this stretch?
+          const q = Rs[c.r];
+          for (const st of q.stops) { const d0 = (st - c.s) * c.dir; if (d0 > 0 && d0 <= ds + .01 && c.last !== st) { ds = d0; c.wait = 14; c.last = st; c.v = 0; break; } }
+        }
+        c.s += ds * c.dir; c.fade = Math.min(1, c.fade + dt);
+        if (c.s < 0 || c.s > Rs[c.r].len) { c.last = null; junction(c, Rs, adj, tram); }
+        lead = c;
+      }
+    }
+  };
+  if (dt > 0) { move(T.cars, T.R, T.adj, false); move(T.trs, T.TR, T.tadj, true); }
+  if (showCars) for (const [list, Rs] of [[T.cars, T.R], [T.trs, T.TR]]) for (const c of list) {
+    const q = Rs[c.r]; if (q.tunnel) continue;
     const p = at(q, c.s);
     if (p[0] < x0 || p[0] > x1 || p[1] < y0 || p[1] > y1) continue;
     vis.push([c, q, p]);
   }
   vis.sort((p, q) => p[2][1] - q[2][1]);                  // far (top of screen) first, near last
   for (const [c, q, p] of vis) {
-    // heading from a little behind to a little ahead: cars steer smoothly round bends instead of snapping
-    const ahead = at(q, c.s + c.dir * 4), back = at(q, c.s - c.dir * 4);
+    // heading from a little behind to a little ahead: vehicles steer smoothly round bends
+    const ahead = at(q, c.s + c.dir * 5), back = at(q, c.s - c.dir * 5);
     let de = ahead[2] - back[2], dn = ahead[3] - back[3]; const dl = Math.hypot(de, dn) || 1; de /= dl; dn /= dl;
-    let x = (ahead[0] + back[0] + 2 * p[0]) / 4, y = (ahead[1] + back[1] + 2 * p[1]) / 4;
-    const lane = q.w * .22, [ox, oy] = T.P(-dn * lane, de * lane);          // keep left, as in Japan
+    const x = (ahead[0] + back[0] + 2 * p[0]) / 4, y = (ahead[1] + back[1] + 2 * p[1]) / 4;
+    const want = c.tram ? (q.ok ? 0 : 1.6) : Math.min(q.w * .25, 3.2);                 // keep left, as in Japan (trams on their own track)
+    c.lo = c.lo === null ? want : c.lo + (want - c.lo) * Math.min(1, dt * 1.5);
+    const [ox, oy] = T.P(-dn * c.lo, de * c.lo);
     const [lx, ly] = T.P(de * c.L / 2, dn * c.L / 2), [wx, wy] = T.P(-dn * c.W / 2, de * c.W / 2);
-    const hgt = c.L > 6 ? 2.9 : 1.45, top = hgt * UP, z = p[4], a = carA * c.fade;
-    push(x + ox, y + oy, lx, ly, wx, wy, 10, c.c, a, z);                              // sides: the footprint and a middle slice
-    push(x + ox, y + oy - top * .5, lx, ly, wx, wy, 10, c.c, a, z + hgt * .5);
-    push(x + ox, y + oy - top, lx, ly, wx, wy, 0, c.c, a, z + hgt);                   // roof
+    push(x + ox, y + oy, lx, ly, wx, wy, c.kind, c.c, carA * c.fade, p[4], c.H * UP);
   }
   for (const b of T.bts) {
     const R = b.R, dwell = 25, tr = R.len * .85 * META.m_per_px / b.speed, cyc = 2 * tr + 2 * dwell;
@@ -797,7 +885,7 @@ function picture(canvas, p, w, h) {
 function openPlace(p, fly) {
   active = p; PLACES.forEach(q => { q.el.classList.toggle('on', q === p); q.card.setAttribute('aria-pressed', q === p); });
   $('pNo').textContent = '#' + (PLACES.indexOf(p) + 1); $('pCat').textContent = p.cat + ' · ' + p.catja;
-  $('pName').textContent = p.en; $('pJa').textContent = p.ja; $('pFact').textContent = p.fact; $('pFactJa').textContent = p.factja;
+  $('pName').textContent = p.en; $('pJa').textContent = p.ja; $('pFact').textContent = p.fact; $('pFactJa').textContent = p.factja; $('pEasy').textContent = p.easy || p.fact; $('pEasyJa').textContent = p.easyja || p.factja;
   const facts = $('pFacts'); facts.textContent = '';
   for (const [k, v] of [['Type', p.cat + ' · ' + p.catja], [/^\d{4}/.test(p.year || '') ? (p.ylabel || 'Built') : '', p.year]]) {
     if (!v) continue; const li = document.createElement('li'); if (k) { const sp = document.createElement('span'); sp.textContent = k; li.append(sp); } li.append(v); facts.append(li); }
@@ -817,6 +905,9 @@ for (const b of document.querySelectorAll('#wxRow button')) b.onclick = () => { 
 addEventListener('keydown', e => { if (e.key === 'Escape') { $('skyPanel').hidden = true; $('skyBtn').setAttribute('aria-expanded', 'false'); } });
 function setLang(l) { $('panel').dataset.lang = l; $('lEn').setAttribute('aria-pressed', l === 'en'); $('lJa').setAttribute('aria-pressed', l === 'ja'); try { localStorage.setItem('tn_lang', l); } catch (e) {} }
 $('lEn').onclick = () => setLang('en'); $('lJa').onclick = () => setLang('ja');
+function setLevel(l) { $('panel').dataset.level = l; $('vEasy').setAttribute('aria-pressed', l === 'easy'); $('vMore').setAttribute('aria-pressed', l === 'more'); try { localStorage.setItem('tn_level', l); } catch (e) {} }
+$('vEasy').onclick = () => setLevel('easy'); $('vMore').onclick = () => setLevel('more');
+try { const l = localStorage.getItem('tn_level'); if (l) setLevel(l); } catch (e) {}
 try { const l = localStorage.getItem('tn_lang'); if (l) setLang(l); } catch (e) {} $('pFly').onclick = () => active && flyTo(active.x, active.y, 1.0);
 function buildPlaces() {
   const row = $('row');
@@ -919,7 +1010,7 @@ if (gl) (async () => {
     { const st = sunTimes(Date.now()); SKY.rise = st.rise; SKY.set = st.set; }
     try { const v = JSON.parse(localStorage.getItem('tn_sky') || 'null'); if (v) Object.assign(SKY, v); } catch (e) {}
     fetchWeather(); setInterval(fetchWeather, 10 * 60 * 1000);
-    Promise.all([fetch(BASE + 'roads.json').then(r => r.json()), fetch(BASE + 'boats.json').then(r => r.json())]).then(([rd, bt]) => initTraffic(rd, bt)).catch(e => console.warn('traffic', e));
+    Promise.all([fetch(BASE + 'roads.json').then(r => r.json()), fetch(BASE + 'boats.json').then(r => r.json()), fetch(BASE + 'trams.json').then(r => r.json()).catch(() => null)]).then(([rd, bt, tm]) => initTraffic(rd, bt, tm)).catch(e => console.warn('traffic', e));
     clampView(); buildPlaces(); requestAnimationFrame(draw);
   } catch (err) { $('load').textContent = 'The map could not load: ' + err.message; }
 })();

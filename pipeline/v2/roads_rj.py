@@ -110,6 +110,86 @@ for r in keep:
         else: flush(run); run = []
     flush(run)
 
+# --- tidy the network: join loose ends, split roads at T-junctions, drop dead-end spurs (cars never get stuck)
+from scipy.spatial import cKDTree
+def topology(JOIN=4.0):
+    P = [np.array(f, np.float64).reshape(-1, 4) for f in out['p']]; Zs = [np.array(z, np.float64) for z in out['z']]
+    # 1) ends within JOIN metres become one junction
+    ends = np.array([P[i][k, 2:4] for i in range(len(P)) for k in (0, -1)])
+    par = list(range(len(ends)))
+    def find(a):
+        while par[a] != a: par[a] = par[par[a]]; a = par[a]
+        return a
+    for a, b in cKDTree(ends).query_pairs(JOIN): par[find(a)] = find(b)
+    groups = {}
+    for i in range(len(ends)): groups.setdefault(find(i), []).append(i)
+    for g in groups.values():
+        c = np.mean([np.r_[P[i // 2][0 if i % 2 == 0 else -1]] for i in g], 0)
+        for i in g: P[i // 2][0 if i % 2 == 0 else -1] = c
+    centres = np.array([np.mean([ends[i] for i in g], 0) for g in groups.values()])
+    # 2) a road end that touches the middle of another road splits that road there
+    allv = np.concatenate([p[:, 2:4] for p in P]); owner = np.concatenate([np.full(len(p), i) for i, p in enumerate(P)])
+    vt = cKDTree(allv); cuts = {}
+    for c in centres:
+        for vi in vt.query_ball_point(c, 40):
+            pi = owner[vi]; p = P[pi]
+            if pi in cuts and any(np.hypot(*(cc - c)) < 1 for _, _, cc in cuts[pi]): continue
+            # nearest point on this road's segments
+            a, b = p[:-1, 2:4], p[1:, 2:4]; d = b - a; L2 = np.maximum((d * d).sum(1), 1e-9)
+            t = np.clip(((c - a) * d).sum(1) / L2, 0, 1); q = a + d * t[:, None]; dist = np.hypot(*(q - c).T)
+            k = int(np.argmin(dist))
+            if dist[k] > JOIN: continue
+            s_ = np.concatenate([[0], np.cumsum(np.sqrt(L2))]); at = s_[k] + t[k] * np.sqrt(L2[k])
+            if at < 3 or at > s_[-1] - 3: continue        # already an end
+            cuts.setdefault(pi, []).append((k, t[k], c))
+    NP, NZ, NW, NT = [], [], [], []
+    for pi, p in enumerate(P):
+        z = Zs[pi]
+        if pi not in cuts:
+            NP.append(p); NZ.append(z); NW.append(out['w'][pi]); NT.append(out['t'][pi]); continue
+        pts = [(k + t, None) for k, t, c in cuts[pi]]
+        rows, zz = list(p), list(z); ins = []
+        for k, t, c in sorted(cuts[pi], key=lambda x: -(x[0] + x[1])):
+            v = p[k] + (p[k + 1] - p[k]) * t; v[2:4] = c; zv = z[k] + (z[k + 1] - z[k]) * t
+            rows.insert(k + 1, v); zz.insert(k + 1, zv); ins.append(k + 1)
+        # indices of inserted vertices after all inserts
+        rows = np.array(rows); zz = np.array(zz)
+        cutpos = sorted(i for i in range(len(rows)) if any(np.allclose(rows[i, 2:4], c) for _, _, c in cuts[pi]) and 0 < i < len(rows) - 1)
+        prev = 0
+        for i in cutpos + [len(rows) - 1]:
+            if i - prev >= 1:
+                NP.append(rows[prev:i + 1]); NZ.append(zz[prev:i + 1]); NW.append(out['w'][pi]); NT.append(out['t'][pi])
+            prev = i
+    # 3) prune spurs and small islands of road
+    key = lambda v: (round(v[2] / 1.5), round(v[3] / 1.5))
+    alive = [True] * len(NP)
+    while True:
+        deg = {}
+        for i, p in enumerate(NP):
+            if alive[i]:
+                for k in (key(p[0]), key(p[-1])): deg[k] = deg.get(k, 0) + 1
+        kill = [i for i, p in enumerate(NP) if alive[i] and (deg[key(p[0])] == 1 or deg[key(p[-1])] == 1 or key(p[0]) == key(p[-1]))]
+        if not kill: break
+        for i in kill: alive[i] = False
+    # connected components: keep big ones
+    par2 = {}
+    def f2(a):
+        par2.setdefault(a, a)
+        while par2[a] != a: par2[a] = par2[par2[a]]; a = par2[a]
+        return a
+    for i, p in enumerate(NP):
+        if alive[i]: par2[f2(key(p[0]))] = f2(key(p[-1]))
+    comp = {}
+    for i, p in enumerate(NP):
+        if alive[i]:
+            L = np.hypot(*np.diff(p[:, 2:4], axis=0).T).sum(); r = f2(key(p[0])); comp[r] = comp.get(r, 0) + L
+    for i, p in enumerate(NP):
+        if alive[i] and comp[f2(key(p[0]))] < 1500: alive[i] = False
+    out['p'] = [[round(float(q), 1) for q in p.ravel()] for i, p in enumerate(NP) if alive[i]]
+    out['z'] = [[round(float(q), 1) for q in z] for i, z in enumerate(NZ) if alive[i]]
+    out['w'] = [w for i, w in enumerate(NW) if alive[i]]; out['t'] = [t for i, t in enumerate(NT) if alive[i]]
+    print('network: pieces', len(out['p']), 'cut at T-junctions', sum(len(v) for v in cuts.values()))
+topology()
 def gnode(e, n):
     k = (round(e / 1.5), round(n / 1.5))
     if k not in nodes: nodes[k] = len(nodes)

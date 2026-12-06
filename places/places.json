@@ -12,7 +12,9 @@
   "lookja": "白い2本の塔と、扇のように広がるケーブル。夜はライトアップされます。",
   "x": 5187,
   "y": 10549,
-  "ylabel": "Opened"
+  "ylabel": "Opened",
+  "easy": "This is Megami Bridge. It is a very big bridge. Big ships can go under it. It is white and beautiful at night.",
+  "easyja": "めがみ大はしです。とても大きいはしです。大きいふねが下を通れます。夜はライトで きれいです。"
  },
  {
   "id": "inasa",
@@ -26,7 +28,9 @@
   "look": "The TV towers on the summit and the round observation building.",
   "lookja": "山頂のテレビ塔と、丸い展望台。",
   "x": 7998,
-  "y": 1402
+  "y": 1402,
+  "easy": "This is Mt. Inasa. It is a mountain. You can see the whole city from the top. The night view is famous.",
+  "easyja": "いなさ山です。山の上から 長崎の町ぜんぶが 見えます。夜けいが ゆうめいです。"
  },
  {
   "id": "dejima",
@@ -40,7 +44,9 @@
   "look": "The fan shape — the island is now surrounded by land, but you can still trace its curve.",
   "lookja": "扇の形。今はまわりが陸地ですが、カーブをたどることができます。",
   "x": 14582,
-  "y": 6363
+  "y": 6363,
+  "easy": "This is Dejima. It was a small island. Long ago, people from the Netherlands lived here. You can see old houses.",
+  "easyja": "出島です。むかしは 小さい島でした。オランダの人たちが ここに すんでいました。古い家が 見られます。"
  },
  {
   "id": "glover",
@@ -54,7 +60,9 @@
   "look": "Moving walkways that carry visitors up the steep hill.",
   "lookja": "急な丘をのぼる「動く歩道」。",
   "x": 12477,
-  "y": 8439
+  "y": 8439,
+  "easy": "This is Glover Garden. It is on a hill. You can see old Western houses and flowers. The view is great.",
+  "easyja": "グラバー園です。さかの上に あります。古い西洋の家と 花が 見られます。けしきが すばらしいです。"
  },
  {
   "id": "oura",
@@ -68,7 +76,9 @@
   "look": "Its white front and pointed spire above the steps.",
   "lookja": "石段の上の白い正面と、とがった塔。",
   "x": 12831,
-  "y": 8505
+  "y": 8505,
+  "easy": "This is Oura Church. It is a very old church. It is a National Treasure. It is white and beautiful.",
+  "easyja": "大浦天主堂です。とても古い きょうかいです。国ほうです。白くて きれいです。"
  },
  {
   "id": "station",
@@ -82,7 +92,9 @@
   "look": "The long platform roofs and the big new station square.",
   "lookja": "長いホームの屋根と、新しい駅前広場。",
   "x": 14284,
-  "y": 3757
+  "y": 3757,
+  "easy": "This is Nagasaki Station. You can take a train here. The Shinkansen 'Kamome' stops here. It is big and new.",
+  "easyja": "長崎駅です。ここで 電車に のれます。新かんせん「かもめ」も 止まります。大きくて 新しい駅です。"
  },
  {
   "id": "suwa",
@@ -96,7 +108,9 @@
   "look": "The stone steps climbing the hillside and the shrine roofs among the trees.",
   "lookja": "山にのぼる石段と、木々の間の神社の屋根。",
   "x": 18432,
-  "y": 3965
+  "y": 3965,
+  "easy": "This is Suwa Shrine. It has many stone steps. Nagasaki Kunchi is in October. It is a big festival.",
+  "easyja": "すわ神社です。石のかいだんが たくさん あります。10月に 長崎くんちが あります。大きい おまつりです。"
  },
  {
   "id": "megane",
@@ -110,7 +124,9 @@
   "look": "A heart-shaped stone hidden in the river wall nearby.",
   "lookja": "近くの川の石垣にかくれている、ハートの形の石。",
   "x": 17175,
-  "y": 5807
+  "y": 5807,
+  "easy": "This is Meganebashi. It is a stone bridge. It is very old. Look at the water. It looks like glasses!",
+  "easyja": "めがねばしです。石のはしです。とても古いです。川を 見てください。めがねに 見えます！"
  },
  {
   "id": "chinatown",
@@ -123,7 +139,9 @@
   "look": "The four colourful Chinese gates, one on each side of the town.",
   "lookja": "町の東西南北にある、色あざやかな4つの門。",
   "x": 15988,
-  "y": 7109
+  "y": 7109,
+  "easy": "This is Chinatown. You can eat Chinese food here. Try champon and kakuni-manju. It is colorful.",
+  "easyja": "中華街です。中国りょうりが 食べられます。ちゃんぽんや 角煮まんじゅうを 食べてみよう。カラフルです。"
  },
  {
   "id": "hamanomachi",
@@ -136,7 +154,9 @@
   "look": "The long glass roofs of the arcades crossing in the city centre.",
   "lookja": "町の真ん中で交わる、アーケードの長いガラス屋根。",
   "x": 16890,
-  "y": 6431
+  "y": 6431,
+  "easy": "This is Hamanomachi. It is a shopping street. It has a roof, so you can shop on rainy days.",
+  "easyja": "浜町アーケードです。買いものの 通りです。やねが あるので 雨の日も 買いものが できます。"
  },
  {
   "id": "mizube",
@@ -151,7 +171,9 @@
   "lookja": "公園の中を通って海へ流れる水路。",
   "x": 13359,
   "y": 7051,
-  "ylabel": "Opened"
+  "ylabel": "Opened",
+  "easy": "This is Seaside Park. It is a big park by the sea. You can run and play here. It has green grass.",
+  "easyja": "長崎水辺の森公園です。海のそばの 大きい公園です。ここで 走ったり あそんだり できます。"
  },
  {
   "id": "artmuseum",
@@ -166,7 +188,9 @@
   "lookja": "2つの建物の間を通って港へ流れる運河。",
   "x": 13841,
   "y": 6673,
-  "ylabel": "Opened"
+  "ylabel": "Opened",
+  "easy": "This is the Art Museum. You can see paintings here. It is by the sea. You can go on the roof.",
+  "easyja": "長崎県美術館です。絵が 見られます。海のそばに あります。おくじょうにも 行けます。"
  },
  {
   "id": "tram",
@@ -181,7 +205,9 @@
   "lookja": "出島の前の大通りの真ん中を走る線路。",
   "x": 14290,
   "y": 6030,
-  "ylabel": "Since"
+  "ylabel": "Since",
+  "easy": "These are Nagasaki's trams. They run on the street. You can go to many places by tram. They are fun!",
+  "easyja": "長崎の 路面電車です。道の上を 走ります。電車で いろいろな 場所に 行けます。たのしいです！"
  },
  {
   "id": "ropeway",
@@ -194,7 +220,9 @@
   "look": "Follow the cable line straight down the hillside to Fuchi Shrine.",
   "lookja": "ケーブルを山の下までたどると、淵神社に着きます。",
   "x": 8350,
-  "y": 1405
+  "y": 1405,
+  "easy": "This is the ropeway. You can go up Mt. Inasa in a gondola. It takes about five minutes.",
+  "easyja": "ロープウェイです。ゴンドラで いなさ山に のぼれます。だいたい 5分です。"
  },
  {
   "id": "fuchi",
@@ -207,7 +235,9 @@
   "look": "The ropeway station next to the shrine buildings.",
   "lookja": "神社のとなりにあるロープウェイの駅。",
   "x": 11900,
-  "y": 1887
+  "y": 1887,
+  "easy": "This is Fuchi Shrine. It is at the bottom of Mt. Inasa. The ropeway starts here.",
+  "easyja": "ふち神社です。いなさ山の 下に あります。ロープウェイは ここから 出ます。"
  },
  {
   "id": "rekibun",
@@ -221,7 +251,9 @@
   "look": "The white walls and black tiled roofs of the rebuilt magistrate's office.",
   "lookja": "復元された奉行所の白いかべと黒いかわら屋根。",
   "x": 17539,
-  "y": 4212
+  "y": 4212,
+  "easy": "This is the History Museum. You can learn about old Nagasaki. You can see an old office building.",
+  "easyja": "長崎歴史文化博物館です。むかしの 長崎に ついて 学べます。古い おやくしょも 見られます。"
  },
  {
   "id": "kofukuji",
@@ -235,7 +267,9 @@
   "look": "It sits in Teramachi, the 'temple town' street at the foot of the eastern hills.",
   "lookja": "東の山のふもと、お寺が並ぶ「寺町」にあります。",
   "x": 18471,
-  "y": 5762
+  "y": 5762,
+  "easy": "This is Kofukuji Temple. Chinese people made it a long time ago. It is a very old temple.",
+  "easyja": "こうふく寺です。むかし 中国の人たちが つくりました。とても古い お寺です。"
  },
  {
   "id": "sofukuji",
@@ -249,7 +283,9 @@
   "look": "The red 'dragon palace' gate at the bottom of the temple steps.",
   "lookja": "石段の下にある、竜宮城のような赤い門。",
   "x": 17786,
-  "y": 7214
+  "y": 7214,
+  "easy": "This is Sofukuji Temple. It has red gates. It looks Chinese. It is very old.",
+  "easyja": "そうふく寺です。赤い門が あります。中国ふうの お寺です。とても古いです。"
  },
  {
   "id": "tojin",
@@ -263,7 +299,9 @@
   "look": "Little red Chinese temple buildings tucked between ordinary houses.",
   "lookja": "ふつうの家の間にある、小さな赤い中国風のお堂。",
   "x": 15987,
-  "y": 7554
+  "y": 7554,
+  "easy": "This is Tojin Yashiki. Long ago, Chinese traders lived here. You can see small old halls and gates.",
+  "easyja": "唐人屋しきです。むかし 中国の しょうにんが ここに すんでいました。小さい古い たてものと 門が あります。"
  },
  {
   "id": "kencho",
@@ -277,7 +315,9 @@
   "look": "The big modern building right on the waterfront.",
   "lookja": "海のすぐそばに立つ、大きな新しい建物。",
   "x": 13482,
-  "y": 4239
+  "y": 4239,
+  "easy": "This is the Prefectural Office. People work for Nagasaki Prefecture here. It is new. It is by the sea.",
+  "easyja": "長崎県庁です。長崎けんの しごとを する ところです。新しくて 海のそばに あります。"
  },
  {
   "id": "asahi",
@@ -290,7 +330,9 @@
   "look": "Its long curve over the water near the station.",
   "lookja": "駅の近くで海の上を大きくカーブする道。",
   "x": 13379,
-  "y": 3952
+  "y": 3952,
+  "easy": "This is Asahi Bridge. Cars go over the sea on it. Ships go under it.",
+  "easyja": "あさひ大はしです。車が 海の上を 走ります。ふねが 下を 通ります。"
  },
  {
   "id": "ohato",
@@ -303,7 +345,9 @@
   "look": "Boats tied up at the piers in front of the terminal.",
   "lookja": "ターミナルの前の岸壁にとまっている船。",
   "x": 13888,
-  "y": 5659
+  "y": 5659,
+  "easy": "This is the Port Terminal. You can take a ferry to the islands here. The Goto Islands are far.",
+  "easyja": "大波止ターミナルです。ここから 島へ 行く ふねに のれます。五島へも 行けます。"
  },
  {
   "id": "hsbc",
@@ -317,7 +361,9 @@
   "look": "The columns along its front, facing the harbour.",
   "lookja": "港に向いた正面の柱。",
   "x": 13171,
-  "y": 7462
+  "y": 7462,
+  "easy": "This is the old HSBC Bank. It is a big stone building. It is over 100 years old. Now it is a museum.",
+  "easyja": "旧香港上海銀行です。大きい 石の たてものです。100年 いじょう 前の たてものです。今は はくぶつかんです。"
  },
  {
   "id": "consulate",
@@ -331,7 +377,9 @@
   "look": "Red brick walls with white trim near the waterfront.",
   "lookja": "海の近くにある、白いふちどりの赤レンガのかべ。",
   "x": 13229,
-  "y": 7767
+  "y": 7767,
+  "easy": "This is the old British Consulate. It is a red brick building. People from Britain worked here.",
+  "easyja": "旧イギリス領事館です。赤いレンガの たてものです。イギリスの人が ここで はたらいていました。"
  },
  {
   "id": "koshibyo",
@@ -345,7 +393,9 @@
   "look": "Bright yellow roofs among the houses below Dutch Slope.",
   "lookja": "オランダ坂の下、家々の間の明るい黄色の屋根。",
   "x": 13742,
-  "y": 8381
+  "y": 8381,
+  "easy": "This is the Confucius Shrine. It has yellow roofs. You can see many stone statues.",
+  "easyja": "こうしびょうです。黄色い やねが あります。石の ぞうが たくさん あります。"
  },
  {
   "id": "oranda",
@@ -358,7 +408,9 @@
   "look": "The narrow paved lane winding up the hill.",
   "lookja": "丘をくねくねとのぼる、細い石だたみの道。",
   "x": 14286,
-  "y": 8259
+  "y": 8259,
+  "easy": "This is Dutch Slope. It is a stone road on a hill. Long ago, foreign people lived here.",
+  "easyja": "オランダざかです。さかの 石の道です。むかし がいこくの人が ここに すんでいました。"
  },
  {
   "id": "higashiyamate",
@@ -372,7 +424,9 @@
   "look": "Pastel-painted wooden houses lined up along the slope.",
   "lookja": "坂にそって並ぶ、パステル色の木の家。",
   "x": 14273,
-  "y": 8095
+  "y": 8095,
+  "easy": "These are old Western houses. They are made of wood. Some are small museums now.",
+  "easyja": "東山手の 洋風の家です。木で できています。今は 小さい はくぶつかんも あります。"
  },
  {
   "id": "kosuge",
@@ -386,7 +440,9 @@
   "look": "The long ramp of rails running down into the water.",
   "lookja": "海の中までのびる、長いレールの坂。",
   "x": 9398,
-  "y": 9768
+  "y": 9768,
+  "easy": "This is Kosuge Slip Dock. Ships came up out of the sea on rails here. It looks like an abacus!",
+  "easyja": "小菅しゅうせんばです。ふねが レールで 海から 上がって なおされました。そろばんに にています！"
  },
  {
   "id": "crane",
@@ -400,7 +456,9 @@
   "look": "Its tall hammerhead shape on the far side of the harbour.",
   "lookja": "港の向こうがわに立つ、ハンマーのような形。",
   "x": 9285,
-  "y": 5697
+  "y": 5697,
+  "easy": "This is a giant crane. It was made in Scotland. It is over 100 years old. It still works!",
+  "easyja": "大きい クレーンです。スコットランドで つくられました。100年 いじょう 前のものです。今も つかえます！"
  },
  {
   "id": "shofukuji",
@@ -414,7 +472,9 @@
   "look": "Old tiled roofs half hidden among the trees above the station.",
   "lookja": "駅の上の木々の間に見える、古いかわら屋根。",
   "x": 16812,
-  "y": 4036
+  "y": 4036,
+  "easy": "This is Shofukuji Temple. It is a quiet temple on a hill. It is behind Nagasaki Station.",
+  "easyja": "しょうふく寺です。さかの上の しずかな お寺です。長崎駅の うしろに あります。"
  },
  {
   "id": "cityhall",
@@ -429,7 +489,9 @@
   "lookja": "中島川の近くにある、新しい高い建物。",
   "x": 17262,
   "y": 5107,
-  "ylabel": "Opened"
+  "ylabel": "Opened",
+  "easy": "This is Nagasaki City Hall. The mayor works here. It is a new building.",
+  "easyja": "長崎市役所です。しちょうが ここで はたらいています。新しい たてものです。"
  },
  {
   "id": "teramachi",
@@ -442,7 +504,9 @@
   "look": "A line of temple roofs and graveyards climbing the hillside.",
   "lookja": "山にそって並ぶお寺の屋根とお墓。",
   "x": 18459,
-  "y": 5781
+  "y": 5781,
+  "easy": "This is Teramachi. It means 'temple town'. There are many old temples on this street.",
+  "easyja": "寺町です。「お寺の 町」と いう いみです。この通りには 古い お寺が たくさん あります。"
  },
  {
   "id": "matsugae",
@@ -455,7 +519,9 @@
   "look": "A huge white cruise ship sailing in from the harbour mouth.",
   "lookja": "港の入り口から入ってくる、大きな白いクルーズ船。",
   "x": 12873,
-  "y": 7463
+  "y": 7463,
+  "easy": "This is the cruise ship pier. Very big ships come here from many countries. Can you find a ship?",
+  "easyja": "松が枝の ふ頭です。いろいろな 国から とても大きい ふねが 来ます。ふねを 見つけられるかな？"
  },
  {
   "id": "nabekanmuri",
@@ -468,6 +534,8 @@
   "look": "The round lookout on the green hill south of Oura.",
   "lookja": "大浦の南の緑の山にある、丸い展望台。",
   "x": 12001,
-  "y": 9378
+  "y": 9378,
+  "easy": "This is Nabekanmuriyama Park. It is on a hill. You can see the harbor and Megami Bridge.",
+  "easyja": "なべかんむり山公園です。山の上に あります。長崎港と めがみ大はしが 見えます。"
  }
 ]
