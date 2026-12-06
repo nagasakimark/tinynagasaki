@@ -110,7 +110,7 @@ const cv = $('gl'), ov = $('over'), octx = ov.getContext('2d');
 const gl = cv.getContext('webgl2', {antialias: false, premultipliedAlpha: true, alpha: true});
 const BASE = 'map/';
 let META, OUTLINE = [], PLACES = [];
-const S = {cx: 0, cy: 0, s: 0.5, life: true, tilt: true, outline: false, labels: true, minS: 0.03, maxS: 2};
+const S = {cx: 0, cy: 0, s: 0.5, life: true, tilt: true, tilt3d: true, outline: false, labels: true, minS: 0.03, maxS: 2};
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 if (reduce) S.life = false;
 if (!gl) $('load').textContent = 'This browser cannot show the map (WebGL 2 is off).';
@@ -135,12 +135,18 @@ void main(){ vec2 t = sub.xy + uv*sub.zw; o0 = texture(col,t); o1 = hasLife>.5 ?
 // pass 2: life (swaying trees, lapping water and glints), ported from tinyRJ's description
 const PL = prog(FSQ, `#version 300 es
 precision highp float; in vec2 v; out vec4 o;
-uniform sampler2D col, lif; uniform vec2 res, cen; uniform float sc, t, on; uniform vec2 wind, perp;
+uniform sampler2D col, lif, hgt; uniform vec2 res, cen; uniform float sc, t, on; uniform vec2 wind, perp;
+uniform vec2 tilt; uniform vec3 hinfo; // tilt: map px of shift per metre of height; hinfo: texel size (map px), metres per unit, reference height (m)
 float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+1.),f.x),f.y);}
 void main(){
-  vec2 sp = vec2(v.x,1.-v.y)*res;            // screen px (top-left origin)
-  vec2 mp = (sp-res*.5)/sc + cen;            // map px (level 0)
+  vec2 sp0 = vec2(v.x,1.-v.y)*res;           // screen px (top-left origin)
+  vec2 mp0 = (sp0-res*.5)/sc + cen;          // map px (level 0)
+  // height parallax: find the map point whose raised position lands on this pixel
+  vec2 hs = vec2(textureSize(hgt,0)); vec2 q = mp0;
+  for(int i=0;i<5;i++){ float hh = texture(hgt, (q/hinfo.x)/hs).r*255.*hinfo.y - hinfo.z; q = mp0 - tilt*hh; }
+  vec2 mp = q; vec2 vv = v + vec2(q.x-mp0.x, -(q.y-mp0.y))*sc/res;
+  #define v vv
   vec4 c = texture(col, v); vec3 L = texture(lif, v).rgb;
   if(on<.5 || sc<.35){ o=c; return; }
   if(L.r>0.){
@@ -165,6 +171,7 @@ void main(){
     if(g>.995) c.rgb = mix(c.rgb, vec3(.96,.98,1.), .8);
   }
   o = c;
+  #undef v
 }`);
 
 // pass 3: tilt-shift (sharp band through the middle of the screen)
@@ -184,7 +191,7 @@ void main(){
 // where clouds may be; whole cartoon clouds, cel-shaded with an outline, haze and a closed deck further out)
 const PC = prog(FSQ, `#version 300 es
 precision highp float; in vec2 v; out vec4 o;
-uniform vec2 res, cen; uniform float sc, t; uniform float shadows;
+uniform vec2 res, cen; uniform float sc, t; uniform float shadows; uniform vec2 ctilt;
 const float INSET = 820.;      // the bank reaches this far over the map edge (hides the ragged border)
 const float BAND = 900.;       // from scattered puffs to a closed bank
 const vec2 SUN = vec2(-0.6,-0.8);
@@ -240,7 +247,7 @@ vec4 layer(vec2 img, float tile, float k, float aa){
 }
 vec4 over(vec4 a, vec4 b){ return a + b*(1.-a.a); }
 void main(){
-  vec2 sp = vec2(v.x,1.-v.y)*res; vec2 img = (sp-res*.5)/sc + cen;
+  vec2 sp = vec2(v.x,1.-v.y)*res; vec2 img = (sp-res*.5)/sc + cen - ctilt;
   float cv = cover(img);
   if(sdMap(img) < -INSET-250.-700.){ o = vec4(0.); return; }
   float aa = 1.1/sc;
@@ -360,6 +367,10 @@ function draw(now) {
   gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, FB.l); gl.uniform1i(U(PL, 'lif'), 1);
   gl.uniform2f(U(PL, 'res'), W, H); gl.uniform2f(U(PL, 'cen'), S.cx, S.cy); gl.uniform1f(U(PL, 'sc'), sc);
   gl.uniform1f(U(PL, 't'), now / 1000); gl.uniform1f(U(PL, 'on'), S.life ? 1 : 0);
+  stepTilt(now);
+  if (HGT) { gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, HGT); gl.uniform1i(U(PL, 'hgt'), 2); }
+  gl.uniform2f(U(PL, 'tilt'), HGT ? TILT.dx : 0, HGT ? TILT.dy : 0);
+  gl.uniform3f(U(PL, 'hinfo'), HINFO ? HINFO.scale : 8, HINFO ? HINFO.unit : 1, TILT.href);
   gl.uniform2f(U(PL, 'wind'), WIND[0], WIND[1]); gl.uniform2f(U(PL, 'perp'), -WIND[1], WIND[0]);
   gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
   // tilt-shift -> screen
@@ -373,7 +384,7 @@ function draw(now) {
   gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
   gl.useProgram(PC); bindQuad(PC, fsq);
   gl.uniform2f(U(PC, 'res'), W, H); gl.uniform2f(U(PC, 'cen'), S.cx, S.cy); gl.uniform1f(U(PC, 'sc'), sc);
-  gl.uniform1f(U(PC, 't'), reduce ? 0 : now / 1000); gl.uniform1f(U(PC, 'shadows'), 1);
+  gl.uniform1f(U(PC, 't'), reduce ? 0 : now / 1000); gl.uniform1f(U(PC, 'shadows'), 1); gl.uniform2f(U(PC, 'ctilt'), TILT.dx * (650 - TILT.href), TILT.dy * (650 - TILT.href));
   if (FIELD) {
   gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, FIELD); gl.uniform1i(U(PC, 'fieldTex'), 0);
   gl.uniform4f(U(PC, 'fieldInfo'), FINFO.origin[0], FINFO.origin[1], FINFO.scale, 0); gl.uniform2f(U(PC, 'fieldRange'), FINFO.lo, FINFO.range); }
@@ -382,6 +393,26 @@ function draw(now) {
   if (!pending && !first) { first = true; $('load').remove(); }
 }
 let first = false, WIND = [0, 0];
+// ---------- 3D feel: the camera tilts a little with the pointer; things shift by their real height ----------
+let HGT = null, HINFO = null, HDATA = null, HW = 0, HH = 0;
+const TILT = {ax: 0, ay: 0, tx: 0, ty: 0, dx: 0, dy: 0, href: 0, last: 0, vx: 0, vy: 0, mouse: false};
+const MAXA = 0.1;                                   // max tilt, radians (~4 degrees)
+function heightAt(x, y) {
+  if (!HDATA) return 0; const i = Math.min(HW - 1, Math.max(0, Math.round(x / HINFO.scale))), j = Math.min(HH - 1, Math.max(0, Math.round(y / HINFO.scale)));
+  return HDATA[j * HW + i] * HINFO.unit;
+}
+function stepTilt(now) {
+  const dt = Math.min(0.1, (now - (TILT.last || now)) / 1000); TILT.last = now;
+  let gx = TILT.mouse ? TILT.tx : 0, gy = TILT.mouse ? TILT.ty : 0;
+  if (!reduce) { gx += Math.sin(now / 5200) * 0.22; gy += Math.sin(now / 7300 + 1) * 0.15; }   // slow idle sway
+  gx += TILT.vx; gy += TILT.vy; TILT.vx *= Math.pow(0.02, dt); TILT.vy *= Math.pow(0.02, dt);
+  gx = Math.max(-1, Math.min(1, gx)); gy = Math.max(-1, Math.min(1, gy));
+  const k = 1 - Math.pow(0.004, dt);                  // ~200 ms easing
+  TILT.ax += (gx * MAXA - TILT.ax) * k; TILT.ay += (gy * MAXA * 0.8 - TILT.ay) * k;
+  const s = S.tilt3d ? 1 / META.m_per_px : 0;
+  TILT.dx = -TILT.ax * s; TILT.dy = -TILT.ay * s;
+  TILT.href += (heightAt(S.cx, S.cy) - TILT.href) * Math.min(1, k * 0.5);
+}
 
 // ---------- overlay: clouds + new-area outline ----------
 let FIELD = null, FINFO = null;
@@ -400,7 +431,8 @@ function drawOverlay() {
 const pinsEl = $('pins'); let active = null;
 function placePins() {
   for (const p of PLACES) {
-    const [x, y] = toScreen(p.x, p.y);
+    if (p.h === undefined) p.h = heightAt(p.x, p.y);
+    const [x, y] = toScreen(p.x + TILT.dx * (p.h - TILT.href), p.y + TILT.dy * (p.h - TILT.href));
     p.el.style.transform = `translate(${(x - 6).toFixed(1)}px,${(y - 6).toFixed(1)}px)`;
     p.el.style.display = (x < -200 || y < -40 || x > cv.clientWidth + 40 || y > cv.clientHeight + 40) ? 'none' : '';
   }
@@ -465,6 +497,8 @@ const pts = new Map(); let pinch0 = null, moved = 0;
 cv.addEventListener('pointerdown', e => { anim = null; cv.setPointerCapture(e.pointerId); pts.set(e.pointerId, {x: e.clientX, y: e.clientY}); cv.classList.add('drag'); moved = 0;
   if (pts.size === 2) { const [p, q] = [...pts.values()]; pinch0 = Math.hypot(p.x - q.x, p.y - q.y); } });
 cv.addEventListener('pointermove', e => {
+  if (e.pointerType === 'mouse') { TILT.mouse = true; TILT.tx = (e.clientX / innerWidth - .5) * 2; TILT.ty = (e.clientY / innerHeight - .5) * 2; }
+  { const pp = pts.get(e.pointerId); if (pp) { TILT.vx = Math.max(-1, Math.min(1, TILT.vx - (e.clientX - pp.x) * 0.02)); TILT.vy = Math.max(-1, Math.min(1, TILT.vy - (e.clientY - pp.y) * 0.02)); } }
   const p = pts.get(e.pointerId); if (!p) return;
   if (pts.size === 1) { S.cx -= (e.clientX - p.x) / S.s; S.cy -= (e.clientY - p.y) / S.s; moved += Math.abs(e.clientX - p.x) + Math.abs(e.clientY - p.y); clampView(); }
   pts.set(e.pointerId, {x: e.clientX, y: e.clientY});
@@ -512,6 +546,16 @@ if (gl) (async () => {
       FIELD = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, FIELD); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
       gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, bm);
       for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.NEAREST], [gl.TEXTURE_MAG_FILTER, gl.NEAREST], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v); }
+    try {
+      HINFO = await (await fetch(BASE + 'height.json')).json();
+      const hb = await createImageBitmap(await (await fetch(BASE + 'height.png')).blob(), {premultiplyAlpha: 'none', colorSpaceConversion: 'none'});
+      HGT = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, HGT); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, hb);
+      for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
+      const c2 = new OffscreenCanvas(hb.width, hb.height), g2 = c2.getContext('2d'); g2.drawImage(hb, 0, 0);
+      const px = g2.getImageData(0, 0, hb.width, hb.height).data; HW = hb.width; HH = hb.height; HDATA = new Uint8Array(HW * HH);
+      for (let i = 0; i < HDATA.length; i++) HDATA[i] = px[i * 4];
+    } catch (e) { HGT = null; }
     clampView(); buildPlaces(); requestAnimationFrame(draw);
   } catch (err) { $('load').textContent = 'The map could not load: ' + err.message; }
 })();
