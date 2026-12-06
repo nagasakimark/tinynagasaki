@@ -1,6 +1,6 @@
 # Tiny Nagasaki — credits
 
-An isometric, illustrated map of Nagasaki harbour, from Tomachi to Mt. Inasa. `index.html` is the current map; `v1.html` is the first version.
+An isometric, illustrated map of Nagasaki harbour, around Nagasaki Harbour. `index.html` is the current map; `v1.html` is the first version.
 
 ## Map
 - **3D source imagery:** Google Photorealistic 3D Tiles (Google Maps Platform Map Tiles API). © Google. The map was rendered from this data at a 45° view.
@@ -9,7 +9,7 @@ An isometric, illustrated map of Nagasaki harbour, from Tomachi to Mt. Inasa. `i
 - **Ideas:** the moving trees and water, tilt-shift blur, place windows and the strip of places are modelled on how [tinyrj.com](https://tinyrj.com) works, and the cloud bank around the map on [tiny.london](https://tiny.london) (its colours and the idea of a distance field from the map edge); all code here is our own.
 
 ## Place photos
-Photos in `places/` are from Wikimedia Commons, used under their licences (CC BY / CC BY-SA / CC0 as listed). They are shown small and pixelated in the map.
+Photos in `places/` are from Wikimedia Commons, used under their licences (CC BY / CC BY-SA / CC0 / public domain as listed).
 - Megami Bridge (女神大橋): "Nagasaki Megami Bridge.jpg" by Houjyou-Minori, CC BY-SA 4.0, via Wikimedia Commons — https://commons.wikimedia.org/wiki/File:Nagasaki_Megami_Bridge.jpg (cropped and resized)
 - Mt. Inasa (稲佐山): "Mt.Inasa from Port of Nagasaki 01.jpg" by Σ64, CC BY 3.0, via Wikimedia Commons — https://commons.wikimedia.org/wiki/File:Mt.Inasa_from_Port_of_Nagasaki_01.jpg (cropped and resized)
 - Nagasaki Station (長崎駅): "Nagasaki Station (2020) 01.jpg" by ノボホショコロトソ, CC BY 4.0, via Wikimedia Commons — https://commons.wikimedia.org/wiki/File:Nagasaki_Station_(2020)_01.jpg (cropped and resized)
@@ -19,15 +19,23 @@ Photos in `places/` are from Wikimedia Commons, used under their licences (CC BY
 - Oura Church (大浦天主堂): "Oura Cathedral 20180623.jpg" by Houjyou-Minori, CC0, via Wikimedia Commons — https://commons.wikimedia.org/wiki/File:Oura_Cathedral_20180623.jpg (cropped and resized)
 - Meganebashi (眼鏡橋): "Megane Bridge in Nagasaki, Japan, 20240815 1441 3704.jpg" by Jakub Hałun, CC BY 4.0, via Wikimedia Commons — https://commons.wikimedia.org/wiki/File:Megane_Bridge_in_Nagasaki,_Japan,_20240815_1441_3704.jpg (cropped and resized)
 - Nagasaki Prefectural Office (長崎県庁): "Nagasaki Prefectural Government Office building.jpg" by Houjyou-Minori, CC0, via Wikimedia Commons — https://commons.wikimedia.org/wiki/File:Nagasaki_Prefectural_Government_Office_building.jpg (cropped and resized)
-- Mitsubishi Nagasaki Shipyard (三菱重工業長崎造船所): "Mitsubishi Nagasaki Giant Cantilever Crane.jpg" by Marine-Blue, CC BY-SA 4.0, via Wikimedia Commons — https://commons.wikimedia.org/wiki/File:Mitsubishi_Nagasaki_Giant_Cantilever_Crane.jpg (cropped and resized)
+- Giant Cantilever Crane (ジャイアント・カンチレバークレーン): "Mitsubishi Nagasaki Giant Cantilever Crane.jpg" by Marine-Blue, CC BY-SA 4.0, via Wikimedia Commons — https://commons.wikimedia.org/wiki/File:Mitsubishi_Nagasaki_Giant_Cantilever_Crane.jpg (cropped and resized)
 - Kosuge Slip Dock (小菅修船場跡): "Kosuge Slip Dock.jpg" by さかおり, CC BY-SA 4.0, via Wikimedia Commons — https://commons.wikimedia.org/wiki/File:Kosuge_Slip_Dock.jpg (cropped and resized)
 - Nagasaki Ropeway (長崎ロープウェイ): "Nagasaki Ropeway 01.jpg" by Σ64, CC BY 3.0, via Wikimedia Commons — https://commons.wikimedia.org/wiki/File:Nagasaki_Ropeway_01.jpg (cropped and resized)
 - Shinchi Chinatown (新地中華街): "Nagasaki Shinchi Chinatown-2.jpg" by Drivephotographer, CC0, via Wikimedia Commons — https://commons.wikimedia.org/wiki/File:Nagasaki_Shinchi_Chinatown-2.jpg (cropped and resized)
 - Dutch Slope (オランダ坂): "Oranda-zaka of Higashiyamate 20180623 03.jpg" by Houjyou-Minori, CC0, via Wikimedia Commons — https://commons.wikimedia.org/wiki/File:Oranda-zaka_of_Higashiyamate_20180623_03.jpg (cropped and resized)
 - Asahi Bridge (旭大橋): "旭大橋 Asahi Ohhashi Bridge - panoramio.jpg" by 松永如庵, CC BY 3.0, via Wikimedia Commons — https://commons.wikimedia.org/wiki/File:旭大橋_Asahi_Ohhashi_Bridge_-_panoramio.jpg (cropped and resized)
 - Nagasaki Port Terminal (長崎港ターミナル): "Nagasaki Port Terminal.jpg" by ぱちょぴ, CC BY-SA 3.0, via Wikimedia Commons — https://commons.wikimedia.org/wiki/File:Nagasaki_Port_Terminal.jpg (cropped and resized)
-- Tomachi Elementary School (戸町小学校): "Nagasaki Tomachi Elementary School.JPG" by hyolee2, CC BY-SA 3.0, via Wikimedia Commons — https://commons.wikimedia.org/wiki/File:Nagasaki_Tomachi_Elementary_School.JPG (cropped and resized)
-- Tomachi Junior High School (戸町中学校): "Nagasaki City Tomachi Junior High School.jpg" by Ackeyyama, CC0, via Wikimedia Commons — https://commons.wikimedia.org/wiki/File:Nagasaki_City_Tomachi_Junior_High_School.jpg (cropped and resized)
+- Suwa Shrine (諏訪神社): "Suwa Shrine, Nagasaki, 20240815 1356 3666.jpg" by Jakub Hałun, CC BY 4.0, via Wikimedia Commons — https://commons.wikimedia.org/wiki/File:Suwa_Shrine,_Nagasaki,_20240815_1356_3666.jpg (cropped and resized)
+- Kofukuji Temple (興福寺): "Nagasaki Kofukuji M5667.jpg" by Fg2, Public domain, via Wikimedia Commons — https://commons.wikimedia.org/wiki/File:Nagasaki_Kofukuji_M5667.jpg (cropped and resized)
+- Sofukuji Temple (崇福寺): "Sanmon, Sofukuji Temple in Nagasaki, 20240815 1246 3603.jpg" by Jakub Hałun, CC BY 4.0, via Wikimedia Commons — https://commons.wikimedia.org/wiki/File:Sanmon,_Sofukuji_Temple_in_Nagasaki,_20240815_1246_3603.jpg (cropped and resized)
+- Nagasaki Museum of History and Culture (長崎歴史文化博物館): "Nagasaki Museum of History and Culture 20180616.jpg" by Houjyou-Minori, CC0, via Wikimedia Commons — https://commons.wikimedia.org/wiki/File:Nagasaki_Museum_of_History_and_Culture_20180616.jpg (cropped and resized)
+- Confucius Shrine (孔子廟): "Confucius Shrine, Nagasaki, 20240814 0942 3271.jpg" by Jakub Hałun, CC BY 4.0, via Wikimedia Commons — https://commons.wikimedia.org/wiki/File:Confucius_Shrine,_Nagasaki,_20240814_0942_3271.jpg (cropped and resized)
+- Tojin Yashiki (唐人屋敷): "旧唐人屋敷門.jpg" by 遠枝, CC BY-SA 4.0, via Wikimedia Commons — https://commons.wikimedia.org/wiki/File:旧唐人屋敷門.jpg (cropped and resized)
+- Former HSBC Nagasaki Branch (旧香港上海銀行長崎支店): "Former Hongkong and Shanghai Bank Nagasaki Branch 20180714 01.jpg" by Houjyou-Minori, CC0, via Wikimedia Commons — https://commons.wikimedia.org/wiki/File:Former_Hongkong_and_Shanghai_Bank_Nagasaki_Branch_20180714_01.jpg (cropped and resized)
+- Former British Consulate (旧長崎英国領事館): "Former British Consulate in Nagasaki Japan01s3.jpg" by 663highland, CC BY 2.5, via Wikimedia Commons — https://commons.wikimedia.org/wiki/File:Former_British_Consulate_in_Nagasaki_Japan01s3.jpg (cropped and resized)
+- Fuchi Shrine (淵神社): "Fuchi Shrine.jpg" by Atsasebo, CC BY-SA 3.0, via Wikimedia Commons — https://commons.wikimedia.org/wiki/File:Fuchi_Shrine.jpg (cropped and resized)
+- Higashi-Yamate Western Houses (東山手洋風住宅群): "Western Style Houses at Higashiyamate Nagasaki Japan10n.jpg" by 663highland, CC BY 2.5, via Wikimedia Commons — https://commons.wikimedia.org/wiki/File:Western_Style_Houses_at_Higashiyamate_Nagasaki_Japan10n.jpg (cropped and resized)
 
 ## Fonts and libraries
 - **Geist** (Vercel) and **M PLUS Rounded 1c** (M+ Fonts Project), SIL Open Font License, via Google Fonts.

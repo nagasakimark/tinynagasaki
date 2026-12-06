@@ -280,6 +280,13 @@ def _chunk(X, Y, w_, h_):
     if n:
         sizes = ndimage.sum(wat, lab, range(1, n + 1)); wat = np.isin(lab, 1 + np.flatnonzero(sizes >= 400))
     wat = ndimage.binary_closing(wat, iterations=2) & (water / np.maximum(wF, 1e-6) > 0.5)
+    wat |= rect_mask(FORCE_WATER, X, Y, w_, h_)
+    dy = rect_mask(DEYELLOW, X, Y, w_, h_)
+    if dy.any():
+        r_, g_, b_ = img[..., 0], img[..., 1], img[..., 2]
+        yel = dy & (r_ > b_ + 35) & (g_ > b_ + 25) & (r_ - g_ < 110)
+        grey = (img[..., :3] @ np.array([0.3, 0.55, 0.15], np.float32))[..., None] * np.array([0.98, 1.0, 1.04], np.float32)
+        img = np.where(yel[..., None], grey, img[..., :3])
     wsoft = ndimage.gaussian_filter(wat.astype(np.float32), 1.2)[..., None]
     img = img * (1 - wsoft) + water_tex(X, Y, w_, h_) * wsoft
     img = relief(img, hmap, wat)
@@ -310,6 +317,16 @@ def water_tex(X, Y, w, h):
     return img.astype(np.float32)
 
 RELIEF = float(os.environ.get('RELIEF', '1'))
+# hand edits, in level-0 map px: (x0, y0, x1, y1)
+FORCE_WATER = [(7990, 9150, 8420, 9480)]          # ship moored in the middle of the bay
+DEYELLOW = [(4700, 10200, 6000, 10950)]           # Megami Ohashi deck: no yellow paint
+def rect_mask(rects, X, Y, w, h):
+    m = np.zeros((h, w), bool)
+    for x0, y0, x1, y1 in rects:
+        a, b, c, d = max(0, x0 - X), max(0, y0 - Y), min(w, x1 - X), min(h, y1 - Y)
+        if a < c and b < d: m[b:d, a:c] = True
+    return m
+
 def relief(img, hmap, wat):
     """Hill shading + valley darkening from the 3D heights, smoothed so it follows hills, not buildings."""
     if RELIEF <= 0: return img

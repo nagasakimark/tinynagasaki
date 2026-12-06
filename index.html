@@ -18,7 +18,6 @@ body{background:linear-gradient(#8fc4ec,#cfe8f7 60%,#e6f3fb)}
 #pins{position:fixed;inset:0;pointer-events:none;overflow:hidden}
 .pin{position:absolute;left:0;top:0;pointer-events:auto;cursor:pointer;display:flex;align-items:center;gap:6px;transform:translate(-6px,-6px);border:0;background:none;padding:0;font:inherit;color:inherit}
 .pin i{width:12px;height:12px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 2.5px #fff,0 2px 6px rgb(0 0 0/.35);flex:none}
-.pin.school i{background:#2f7de1}
 .pin b{font:600 12px/1 var(--sans);background:rgb(255 255 255/.94);padding:5px 8px;border-radius:7px;box-shadow:0 2px 8px rgb(0 0 0/.18);white-space:nowrap;opacity:0;transition:opacity .15s}
 .pin b small{font:500 11px var(--ja);color:var(--muted);margin-left:5px}
 body.labels .pin b,.pin:hover b,.pin.on b{opacity:1}
@@ -50,6 +49,16 @@ body.outline .legend{display:flex}
 .pl-where{margin:2px 0 0;color:var(--muted);font:500 14px var(--ja)}
 .pl-fact{margin:0;font-size:13.5px;line-height:1.55}
 .pl-factja{margin:0;font:500 13px/1.7 var(--ja);color:#34404a}
+.pl-facts{display:flex;flex-wrap:wrap;gap:6px;margin:0;padding:0;list-style:none}
+.pl-facts li{font:600 12px/1 var(--sans);padding:6px 9px;border-radius:999px;background:color-mix(in srgb,var(--ink) 7%,transparent);color:var(--ink)}
+.pl-facts li span{color:var(--muted);font-weight:500;margin-right:4px}
+.pl-look{margin:0;padding:10px 12px;border-radius:8px;background:color-mix(in srgb,var(--accent) 9%,transparent);font-size:13px;line-height:1.5}
+.pl-look b{display:block;font:700 11.5px/1 var(--sans);color:var(--accent);margin-bottom:5px}
+.pl-look span{display:block;font:500 12.5px/1.6 var(--ja);color:#4a3b33;margin-top:3px}
+.pl-tabs{display:flex;gap:4px;background:color-mix(in srgb,var(--ink) 7%,transparent);padding:3px;border-radius:999px;align-self:start;justify-self:start}
+.pl-tabs button{border:0;background:transparent;font:600 12px var(--sans);padding:6px 12px;border-radius:999px;cursor:pointer;color:var(--ink)}
+.pl-tabs button[aria-pressed=true]{background:#fff;box-shadow:0 1px 3px rgb(0 0 0/.15)}
+.pl-panel[data-lang=en] .ja-only,.pl-panel[data-lang=ja] .en-only{display:none}
 .pl-actions{display:flex;gap:8px}
 .btn{display:inline-flex;align-items:center;gap:7px;height:38px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:transparent;color:var(--ink);font:600 13px var(--sans);cursor:pointer}
 .btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
@@ -79,7 +88,7 @@ button:focus-visible{outline:3px solid #1f7ae0;outline-offset:2px}
 <canvas id="gl" aria-label="Isometric map of Nagasaki. Drag to move, scroll or pinch to zoom."></canvas>
 <canvas id="over"></canvas>
 <div id="pins"></div>
-<div class="title"><h1>Tiny Nagasaki</h1><p>ちいさな長崎 · 戸町から稲佐山まで</p>
+<div class="title"><h1>Tiny Nagasaki</h1><p>ちいさな長崎 · 長崎港のまち</p>
   <div class="legend"><span></span>New in this update</div></div>
 <div class="ctl" role="toolbar" aria-label="Map controls">
   <button id="zin" aria-label="Zoom in">+</button>
@@ -91,12 +100,15 @@ button:focus-visible{outline:3px solid #1f7ae0;outline-offset:2px}
   <button id="tOut" aria-pressed="false" aria-label="Show what is new in this update" title="Show what is new in this update"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-dasharray="3 2.5"><rect x="4" y="4" width="16" height="16" rx="2"/></svg></button>
   <button id="tLab" aria-pressed="true" aria-label="Place names" title="Place names"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h10M4 18h13"/></svg></button>
 </div>
-<section class="pl-panel" id="panel" hidden aria-live="polite">
+<section class="pl-panel" id="panel" hidden aria-live="polite" data-lang="en">
   <div class="pl-meta"><span class="no" id="pNo"></span><span id="pCat"></span><button id="pClose" aria-label="Close">×</button></div>
   <figure class="pl-pic"><canvas id="pPic" width="174" height="130"></canvas></figure>
   <div><h2 id="pName"></h2><p class="pl-where" id="pJa"></p></div>
-  <p class="pl-fact" id="pFact"></p>
-  <p class="pl-factja" id="pFactJa"></p>
+  <ul class="pl-facts" id="pFacts"></ul>
+  <div class="pl-tabs" role="group" aria-label="Language"><button id="lEn" aria-pressed="true">English</button><button id="lJa" aria-pressed="false">日本語</button></div>
+  <p class="pl-fact en-only" id="pFact"></p>
+  <p class="pl-factja ja-only" id="pFactJa"></p>
+  <p class="pl-look" id="pLookBox"><b class="en-only">Look for</b><b class="ja-only">さがしてみよう</b><span class="en-only" id="pLook" style="font:inherit;color:inherit;margin:0"></span><span class="ja-only" id="pLookJa" style="margin:0"></span></p>
   <div class="pl-actions"><button class="btn primary" id="pFly">Fly here</button></div>
 </section>
 <div class="pl-strip" id="strip"><button class="pl-fold" id="fold" aria-label="Hide places">▾</button>
@@ -183,77 +195,71 @@ void main(){
 // pass 4: clouds around the edge of the map (after tiny.london's approach: a distance field from the map edge decides
 // where clouds may be; whole cartoon clouds, cel-shaded with an outline, haze and a closed deck further out)
 const PC = prog(FSQ, `#version 300 es
-precision highp float; in vec2 v; out vec4 o;
-uniform vec2 res, cen; uniform float sc, t; uniform float shadows;
-const float INSET = 820.;      // the bank reaches this far over the map edge (hides the ragged border)
-const float BAND = 900.;       // from scattered puffs to a closed bank
-const vec2 SUN = vec2(-0.6,-0.8);
-const vec3 SHADE = vec3(.667,.768,.847), MID = vec3(.816,.888,.939), LIGHT = vec3(.935,.973,.991), LINE = vec3(.30,.40,.50);
+precision highp float; precision highp sampler2D; in vec2 v; out vec4 o;
+uniform vec2 res, cen; uniform float sc, t;
+uniform sampler2D fieldTex, puffs, ids; uniform vec4 fieldInfo; uniform vec2 fieldRange; uniform vec2 clear[32]; uniform int nclear;
+const float INSET = 700.;   // the bank reaches this far over the map edge
+const float BAND = 1600.;   // from the first stray puffs to a closed bank
+const float GAIN = 16.;
+const vec3 SHADE = vec3(.667,.768,.847), MID = vec3(.816,.888,.939), LIGHT = vec3(.935,.973,.991), LINE = vec3(.17,.25,.33);
+const vec3 DSHADE = vec3(.62,.71,.75), DMID = vec3(.78,.84,.85), DLIGHT = vec3(.90,.93,.94);
 vec2 hash2(vec2 p){ vec3 p3 = fract(vec3(p.xyx)*vec3(.1031,.1030,.0973)); p3 += dot(p3,p3.yzx+33.33); return fract((p3.xx+p3.yz)*p3.zy); }
-float gnoise(vec2 p){ vec2 i=floor(p),f=fract(p); vec2 u=f*f*f*(f*(f*6.-15.)+10.);
-  float a=dot(hash2(i)*2.-1.,f), b=dot(hash2(i+vec2(1,0))*2.-1.,f-vec2(1,0)), c=dot(hash2(i+vec2(0,1))*2.-1.,f-vec2(0,1)), d=dot(hash2(i+1.)*2.-1.,f-1.);
-  return mix(mix(a,b,u.x),mix(c,d,u.x),u.y); }
-float fbm3(vec2 p){ return .5+.9*(gnoise(p)+.5*gnoise(p*2.03+7.1)+.25*gnoise(p*4.1+3.3))/1.75; }
-uniform sampler2D fieldTex; uniform vec4 fieldInfo; uniform vec2 fieldRange;
-float ftex(vec2 ij, vec2 sz){ vec3 c = floor(texture(fieldTex,(ij+.5)/sz).rgb*255.+.5); return (c.r*256.+c.g)/65535.; }
-float sdMap(vec2 img){
-  vec2 t = (img - fieldInfo.xy)/fieldInfo.z - .5; vec2 sz = vec2(textureSize(fieldTex,0));
-  if(t.x<0.||t.y<0.||t.x>sz.x-2.||t.y>sz.y-2.) return fieldRange.x+fieldRange.y;
-  vec2 i = floor(t), f = t-i;
-  return fieldRange.x + mix(mix(ftex(i,sz),ftex(i+vec2(1,0),sz),f.x), mix(ftex(i+vec2(0,1),sz),ftex(i+1.,sz),f.x), f.y)*fieldRange.y;
+float gnoise(vec2 p){ vec2 i=floor(p),f=fract(p); vec2 u=f*f*(3.-2.*f);
+  return mix(mix(dot(hash2(i)*2.-1.,f), dot(hash2(i+vec2(1,0))*2.-1.,f-vec2(1,0)),u.x), mix(dot(hash2(i+vec2(0,1))*2.-1.,f-vec2(0,1)), dot(hash2(i+1.)*2.-1.,f-1.),u.x),u.y); }
+float sdMap(vec2 img){   // signed distance to the map edge, map px (+ outside)
+  vec2 sz = vec2(textureSize(fieldTex,0)); vec2 tc = (img - fieldInfo.xy)/fieldInfo.z/sz;
+  if(any(lessThan(tc,vec2(0.))) || any(greaterThan(tc,vec2(1.)))) return fieldRange.x+fieldRange.y;
+  return fieldRange.x + texture(fieldTex, tc).r*fieldRange.y;
 }
-// 0 well inside the map, 1 in the closed bank; the edge wobbles with slow noise
-float cover(vec2 img){
-  float w = (fbm3(img/1400.+t*vec2(-.004,.0015))-.5)*500.;
-  return clamp((sdMap(img)+INSET+w)/BAND, 0., 1.);
+float coverage(vec2 img){
+  float w = gnoise(img/2600.+t*vec2(-.0011,.0004))*700. + gnoise(img/900.+11.)*180.;
+  float c = clamp((sdMap(img)+INSET+w)/BAND, 0., 1.);
+  for(int i=0;i<32;i++){ if(i>=nclear) break; c *= smoothstep(330., 650., distance(img, clear[i])); }   // keep the sky clear over places
+  return c;
 }
-// one small lumpy puff, signed distance in units of its radius
-float puffSD(vec2 q, vec2 h){
-  float s = length(q)-.62;
-  s = min(s, length(q-vec2(-.55,.15))-.42-.08*h.x);
-  s = min(s, length(q-vec2(.55,.12))-.45-.08*h.y);
-  s = min(s, length(q-vec2(-.1,-.42))-.40);
-  s = min(s, length(q-vec2(.32,-.30))-.36);
-  return s;
+vec4 cel(vec4 d, float aa, vec3 s, vec3 m, vec3 l, float lineA){
+  vec3 col = mix(s, m, smoothstep(-aa,aa,d.g));
+  col = mix(col, l, smoothstep(-aa,aa,d.b));
+  float ln = smoothstep(-aa,aa,d.a-.55)*lineA;
+  col = mix(col, LINE, ln);
+  return vec4(col, max(smoothstep(-aa,aa,d.r), ln));
 }
-vec4 layer(vec2 img, float tile, float k, float aa){
-  vec2 drift = t*vec2(-.012,.005)*(1.+.25*k);
-  vec2 uv = img/tile + drift + vec2(.37,.71)*k; vec2 cell = floor(uv); vec4 acc = vec4(0.);
-  for(int j=-1;j<=1;j++) for(int i=-1;i<=1;i++){
-    vec2 c = cell+vec2(i,j); vec2 h = hash2(c+17.*k);
-    vec2 centre = (c + .22 + .56*hash2(c+3.1+k) - drift - vec2(.37,.71)*k)*tile;
-    float cv = cover(centre);
-    if(h.x > cv*1.6) continue;                       // near the map only some puffs show; in the bank all do
-    float R = tile*(.30+.14*h.y);
-    vec2 q = (img-centre)/R; vec2 hv = hash2(c+9.3);
-    float sd = puffSD(q,hv); float a = aa/R;
-    if(sd > 2.*a) continue;
-    vec3 col = SHADE;
-    col = mix(col, MID, smoothstep(a,-a, puffSD(q + SUN*.14, hv)));
-    col = mix(col, LIGHT, smoothstep(a,-a, puffSD(q + SUN*.30, hv)+.05));
-    float line = smoothstep(a,-a, abs(sd) - max(a*.9, .02));
-    col = mix(col, LINE, line*.45*smoothstep(10.,40.,R*sc));
-    float al = smoothstep(a,-a,sd);
-    acc = acc + vec4(col*al,al)*(1.-acc.a);
-  }
-  return acc;
+vec4 layer(vec2 img, float tile, float k, float cov, float aa){
+  vec2 uv = img/tile + t*vec2(-.0019,.0007)*(1.+.3*k) + vec2(.37,.71)*k;
+  vec2 cell = floor(uv), st = fract(uv);
+  vec4 idc = texture(ids, uv);
+  if(idc.r <= 0.) return vec4(0.);
+  vec4 d = (texture(puffs, uv)*255.-128.)/GAIN;
+  vec4 c = cel(d, aa*1024./tile, SHADE, MID, LIGHT, smoothstep(.04,.12,sc*tile/1024.));
+  vec2 cu = idc.gb*2.-.5;                               // centre, tile uv (may lie in a neighbouring copy)
+  vec2 centre = img + (cu - st)*tile;
+  float r = fract(idc.r*7.31 + hash2(cell + floor(cu) + 17.*k).x);
+  float show = smoothstep(r-.012, r+.012, coverage(centre)*1.15);
+  return vec4(c.rgb*c.a, c.a)*show;
 }
 vec4 over(vec4 a, vec4 b){ return a + b*(1.-a.a); }
 void main(){
   vec2 sp = vec2(v.x,1.-v.y)*res; vec2 img = (sp-res*.5)/sc + cen;
-  float cv = cover(img);
-  if(sdMap(img) < -INSET-250.-700.){ o = vec4(0.); return; }
-  float aa = 1.1/sc;
-  // the closed bank behind the puffs: no sky shows through
-  float base = max(smoothstep(.72,.9,cv), smoothstep(150.,400.,sdMap(img)));
-  vec3 bc = mix(SHADE, MID, .55+.45*fbm3(img/500.));
-  vec4 col = vec4(bc*base, base);
-  col = over(layer(img, 900., 2., aa), col);
-  col = over(layer(img, 620., 0., aa), col);
-  col = over(layer(img, 430., 1., aa), col);
-  // soft shadow of the bank on the map just inside its edge
-  float sh = .22*smoothstep(0.,.35,cover(img - SUN*160.))*(1.-col.a);
-  o = over(col, vec4(vec3(.03,.05,.1)*sh, sh));
+  float sd = sdMap(img);
+  if(sd < -INSET-1000.){ o = vec4(0.); return; }        // well inside the map: nothing to draw
+  float cov = coverage(img); float aa = 1./sc;
+  // closed deck: the same sheet, every cloud shown, flatter colours, over a solid fill
+  float deckA = max(smoothstep(.7,.76,cov), smoothstep(-40.,60.,sd));
+  vec4 col = vec4(0.);
+  if(deckA > 0.){
+    vec2 uv = img/2600. + t*vec2(-.0012,.0004) + .5;
+    vec4 dk = cel((texture(puffs, uv)*255.-128.)/GAIN, aa*1024./2600., DSHADE, DMID, DLIGHT, .6*smoothstep(.04,.12,sc*2.5));
+    col = over(vec4(dk.rgb*dk.a,dk.a), vec4(DSHADE,1.)) * deckA;
+  }
+  float hz = .45*smoothstep(0.,.6,cov);                 // haze toward the bank
+  col = over(col, vec4(vec3(.85,.9,.95)*hz, hz));
+  if(cov > 0.){
+    col = over(layer(img, 3600., 2., cov, aa), col);
+    col = over(layer(img, 2700., 0., cov, aa), col);
+    col = over(layer(img, 2000., 1., cov, aa), col);
+    col = over(layer(img, 2300., 3., cov, aa), col);
+  }
+  o = col;
 }`);
 
 let quad;
@@ -372,19 +378,24 @@ function draw(now) {
   gl.uniform1f(U(PB, 'maxR'), 3.2 * dpr() * Math.min(1, (S.s - 0.12) / 0.25));
   gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
   gl.useProgram(PC); bindQuad(PC, fsq);
-  gl.uniform2f(U(PC, 'res'), W, H); gl.uniform2f(U(PC, 'cen'), S.cx, S.cy); gl.uniform1f(U(PC, 'sc'), sc);
-  gl.uniform1f(U(PC, 't'), reduce ? 0 : now / 1000); gl.uniform1f(U(PC, 'shadows'), 1);
-  if (FIELD) {
-  gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, FIELD); gl.uniform1i(U(PC, 'fieldTex'), 0);
-  gl.uniform4f(U(PC, 'fieldInfo'), FINFO.origin[0], FINFO.origin[1], FINFO.scale, 0); gl.uniform2f(U(PC, 'fieldRange'), FINFO.lo, FINFO.range); }
-  if (FIELD) { gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); gl.disable(gl.BLEND); }
+  if (FIELD && PUFFS) {
+    gl.uniform2f(U(PC, 'res'), W, H); gl.uniform2f(U(PC, 'cen'), S.cx, S.cy); gl.uniform1f(U(PC, 'sc'), sc);
+    gl.uniform1f(U(PC, 't'), reduce ? 0 : now / 1000);
+    gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, FIELD); gl.uniform1i(U(PC, 'fieldTex'), 0);
+    gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, PUFFS); gl.uniform1i(U(PC, 'puffs'), 1);
+    gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, IDS); gl.uniform1i(U(PC, 'ids'), 2);
+    gl.uniform2fv(U(PC, 'clear'), CLEAR); gl.uniform1i(U(PC, 'nclear'), CLEAR.length / 2);
+    gl.uniform4f(U(PC, 'fieldInfo'), FINFO.origin[0], FINFO.origin[1], FINFO.scale, 0); gl.uniform2f(U(PC, 'fieldRange'), FINFO.lo, FINFO.range);
+    gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); gl.disable(gl.BLEND);
+  }
   drawOverlay(); placePins();
   if (!pending && !first) { first = true; $('load').remove(); }
 }
 let first = false, WIND = [0, 0];
+const HOME = {x: 12600, y: 6500, s: 0.075};   // the whole harbour
 
 // ---------- overlay: clouds + new-area outline ----------
-let FIELD = null, FINFO = null;
+let FIELD = null, FINFO = null, PUFFS = null, IDS = null, CLEAR = new Float32Array(0);
 function drawOverlay() {
   const d = dpr(); octx.setTransform(1, 0, 0, 1, 0, 0); octx.clearRect(0, 0, ov.width, ov.height);
   octx.setTransform(d, 0, 0, d, 0, 0);
@@ -415,16 +426,23 @@ function openPlace(p, fly) {
   active = p; PLACES.forEach(q => { q.el.classList.toggle('on', q === p); q.card.setAttribute('aria-pressed', q === p); });
   $('pNo').textContent = '#' + (PLACES.indexOf(p) + 1); $('pCat').textContent = p.cat + ' · ' + p.catja;
   $('pName').textContent = p.en; $('pJa').textContent = p.ja; $('pFact').textContent = p.fact; $('pFactJa').textContent = p.factja;
+  const facts = $('pFacts'); facts.textContent = '';
+  for (const [k, v] of [['Type', p.cat + ' · ' + p.catja], [/^\d{4}/.test(p.year || '') ? 'Built' : '', p.year]]) {
+    if (!v) continue; const li = document.createElement('li'); if (k) { const sp = document.createElement('span'); sp.textContent = k; li.append(sp); } li.append(v); facts.append(li); }
+  $('pLook').textContent = p.look || ''; $('pLookJa').textContent = p.lookja || ''; $('pLookBox').hidden = !p.look;
   picture($('pPic'), p, 174, 130); $('panel').hidden = false;
   p.card.scrollIntoView({behavior: reduce ? 'auto' : 'smooth', inline: 'nearest', block: 'nearest'});
   if (fly) flyTo(p.x, p.y, Math.max(S.s, 0.6));
 }
 function closePlace() { active = null; $('panel').hidden = true; PLACES.forEach(q => { q.el.classList.remove('on'); q.card.setAttribute('aria-pressed', false); }); }
-$('pClose').onclick = closePlace; $('pFly').onclick = () => active && flyTo(active.x, active.y, 1.0);
+$('pClose').onclick = closePlace;
+function setLang(l) { $('panel').dataset.lang = l; $('lEn').setAttribute('aria-pressed', l === 'en'); $('lJa').setAttribute('aria-pressed', l === 'ja'); try { localStorage.setItem('tn_lang', l); } catch (e) {} }
+$('lEn').onclick = () => setLang('en'); $('lJa').onclick = () => setLang('ja');
+try { const l = localStorage.getItem('tn_lang'); if (l) setLang(l); } catch (e) {} $('pFly').onclick = () => active && flyTo(active.x, active.y, 1.0);
 function buildPlaces() {
   const row = $('row');
   PLACES.forEach((p, k) => {
-    const b = document.createElement('button'); b.className = 'pin' + (p.cat === 'School' ? ' school' : '');
+    const b = document.createElement('button'); b.className = 'pin';
     b.setAttribute('aria-label', p.en + ' ' + p.ja);
     const i = document.createElement('i'), t = document.createElement('b'), sm = document.createElement('small');
     t.textContent = p.en; sm.textContent = p.ja; t.append(sm); b.append(i, t);
@@ -485,7 +503,7 @@ addEventListener('keydown', e => {
 });
 $('zin').onclick = () => flyTo(S.cx, S.cy, S.s * 1.8);
 $('zout').onclick = () => flyTo(S.cx, S.cy, S.s / 1.8);
-$('home').onclick = () => { const p = PLACES.find(q => q.id === 'tomachi_es'); flyTo(p.x, p.y + 300, 0.55); };
+$('home').onclick = () => flyTo(HOME.x, HOME.y, HOME.s);
 function toggle(id, k, cls) { const b = $(id); b.onclick = () => { S[k] = !S[k]; b.setAttribute('aria-pressed', S[k]); if (cls) document.body.classList.toggle(cls, S[k]); try { localStorage.setItem('tn_' + k, S[k] ? '1' : '0'); } catch (e) {} }; }
 toggle('tLife', 'life'); toggle('tTilt', 'tilt'); toggle('tOut', 'outline', 'outline'); toggle('tLab', 'labels');
 function saveHash() { history.replaceState(null, '', '#' + [S.cx, S.cy].map(Math.round).join(',') + ',' + S.s.toFixed(3)); }
@@ -505,13 +523,20 @@ if (gl) (async () => {
     for (const [id, k] of [['tLife', 'life'], ['tTilt', 'tilt'], ['tOut', 'outline'], ['tLab', 'labels']]) $(id).setAttribute('aria-pressed', S[k]);
     document.body.classList.toggle('outline', S.outline);
     const m = location.hash.slice(1).split(',').map(Number);
-    const home = PLACES.find(q => q.id === 'tomachi_es');
-    if (m.length === 3 && m.every(Number.isFinite)) [S.cx, S.cy, S.s] = m; else { S.cx = home.x; S.cy = home.y + 300; S.s = 0.55; }
+    const home = HOME;
+    if (m.length === 3 && m.every(Number.isFinite)) [S.cx, S.cy, S.s] = m; else { S.cx = home.x; S.cy = home.y; S.s = Math.max(home.s, Math.min(innerWidth / 13000, innerHeight / 9000)); }
     FINFO = await (await fetch(BASE + 'cloud_field.json')).json();
     { const bm = await createImageBitmap(await (await fetch(BASE + 'cloud_field.png')).blob(), {premultiplyAlpha: 'none', colorSpaceConversion: 'none'});
       FIELD = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, FIELD); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
       gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, bm);
-      for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.NEAREST], [gl.TEXTURE_MAG_FILTER, gl.NEAREST], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v); }
+      for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v); }
+    const ctex = async (name, filt, mip) => { const bm = await createImageBitmap(await (await fetch(BASE + name)).blob(), {premultiplyAlpha: 'none', colorSpaceConversion: 'none'});
+      const tx = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, tx); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, bm);
+      if (mip) gl.generateMipmap(gl.TEXTURE_2D);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, mip ? gl.LINEAR_MIPMAP_LINEAR : filt); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, filt);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.REPEAT); return tx; };
+    [PUFFS, IDS] = await Promise.all([ctex('clouds_puffs.png', gl.LINEAR, true), ctex('clouds_ids.png', gl.NEAREST, false)]);
+    CLEAR = new Float32Array(PLACES.slice(0, 32).flatMap(p => [p.x, p.y]));
     clampView(); buildPlaces(); requestAnimationFrame(draw);
   } catch (err) { $('load').textContent = 'The map could not load: ' + err.message; }
 })();
