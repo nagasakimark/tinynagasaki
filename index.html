@@ -33,6 +33,23 @@ body.labels .pin b,.pin:hover b,.pin.on b{opacity:1}
 .title{position:fixed;left:16px;top:16px;z-index:2;background:var(--panel);border:1px solid var(--line);box-shadow:var(--shadow);backdrop-filter:blur(14px);border-radius:12px;padding:10px 14px}
 .title h1{margin:0;font:700 17px/1.1 var(--sans)}
 .title p{margin:3px 0 0;font:500 12px/1.3 var(--ja);color:var(--muted)}
+.sky{display:flex;align-items:center;gap:10px;margin-top:9px;width:100%;padding:7px 10px;border:1px solid var(--line);border-radius:10px;background:color-mix(in srgb,var(--ink) 4%,transparent);cursor:pointer;color:var(--ink);text-align:left;font:inherit}
+.sky:hover{background:color-mix(in srgb,var(--ink) 8%,transparent)}
+.sky-ic{display:grid;place-items:center;color:#2a4a6b}
+.sky-txt{display:grid;line-height:1.15}
+.sky-time{font:700 20px/1 "Geist",monospace;letter-spacing:.02em}
+.sky-sub{font:600 12px var(--sans);color:var(--muted);margin-top:3px}
+.sky-subja{font:500 11px var(--ja);color:var(--muted)}
+.sky-live{margin-left:auto;align-self:start;font:700 9.5px/1 var(--sans);letter-spacing:.06em;color:#fff;background:#d9483b;padding:3px 5px;border-radius:4px}
+.sky-live[hidden]{display:none}
+.sky-panel{position:fixed;left:16px;top:150px;z-index:3;width:330px;max-width:calc(100vw - 32px);padding:12px 14px 14px;background:var(--panel);border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow);backdrop-filter:blur(14px) saturate(140%)}
+.sky-panel[hidden]{display:none}
+.sky-panel h3{margin:4px 0 7px;font:700 13px var(--sans)}.sky-panel h3 small{font:500 12px var(--ja);color:var(--muted);margin-left:4px}
+.chips{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:8px}
+.chips button{border:1px solid var(--line);background:#fff;border-radius:999px;padding:7px 10px;font:600 12px var(--sans);cursor:pointer;color:var(--ink);min-height:34px}
+.chips button[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.slider{display:flex;align-items:center;gap:10px;margin:0 0 10px}.slider input{flex:1;accent-color:var(--accent);height:30px}.slider output{font:700 13px "Geist",monospace;min-width:44px}
+.sky-note{margin:4px 0 0;font-size:11.5px;color:var(--muted);line-height:1.5}
 .legend{display:none;margin-top:6px;font-size:12px;color:var(--muted);align-items:center;gap:6px}
 body.outline .legend{display:flex}
 .legend span{width:22px;height:0;border-top:2.5px dashed #ff6a2b}
@@ -89,7 +106,18 @@ button:focus-visible{outline:3px solid #1f7ae0;outline-offset:2px}
 <canvas id="over"></canvas>
 <div id="pins"></div>
 <div class="title"><h1>Tiny Nagasaki</h1><p>ちいさな長崎 · 長崎港のまち</p>
+  <button class="sky" id="skyBtn" aria-expanded="false" aria-controls="skyPanel"><span class="sky-ic" id="skyIcon"></span>
+    <span class="sky-txt"><span class="sky-time" id="skyTime">--:--</span><span class="sky-sub" id="skySub"></span><span class="sky-subja" id="skySubJa"></span></span>
+    <span class="sky-live" id="skyLive">LIVE</span></button>
   <div class="legend"><span></span>New in this update</div></div>
+<section class="sky-panel" id="skyPanel" hidden aria-label="Time and weather">
+  <h3>Time of day <small>時間</small></h3>
+  <div class="chips" id="tRow"><button data-t="live">Now 今</button><button data-t="dawn">Dawn 夜明け</button><button data-t="9">Morning 朝</button><button data-t="13">Day 昼</button><button data-t="eve">Evening 夕方</button><button data-t="22">Night 夜</button></div>
+  <label class="slider"><input type="range" id="tSlider" min="0" max="24" step="0.25" aria-label="Time of day"><output id="tVal"></output></label>
+  <h3>Weather <small>天気</small></h3>
+  <div class="chips" id="wxRow"><button data-wx="live">Live 今の天気</button><button data-wx="clear">Clear 晴れ</button><button data-wx="cloudy">Cloudy くもり</button><button data-wx="rain">Rain 雨</button><button data-wx="storm">Storm 雷雨</button><button data-wx="fog">Fog 霧</button><button data-wx="snow">Snow 雪</button></div>
+  <p class="sky-note">Live time and weather are for Nagasaki City. 長崎市の今の時間と天気です。</p>
+</section>
 <div class="ctl" role="toolbar" aria-label="Map controls">
   <button id="zin" aria-label="Zoom in">+</button>
   <button id="zout" aria-label="Zoom out">−</button>
@@ -181,15 +209,65 @@ void main(){
 
 // pass 3: tilt-shift (sharp band through the middle of the screen)
 const PB = prog(FSQ, `#version 300 es
-precision highp float; in vec2 v; out vec4 o; uniform sampler2D src; uniform vec2 res; uniform float on, maxR;
+precision highp float; in vec2 v; out vec4 o; uniform sampler2D src, lif; uniform vec2 res, cen; uniform float on, maxR, sc, t, night;
+uniform vec3 gMul, gAdd, gHaze, gMistCol; uniform float gDesat, gGamma, gHazeA, gMist;
+vec3 grade(vec3 c){
+  float l = dot(c, vec3(.299,.587,.114)); c = mix(c, vec3(l), gDesat);
+  c = pow(max(c, 0.), vec3(gGamma)); c = c*gMul + gAdd;
+  c = mix(c, gHaze, gHazeA); c = mix(c, gMistCol, gMist);
+  return c;
+}
+float hsh(vec2 p){ return fract(sin(dot(p, vec2(127.1,311.7)))*43758.5453); }
 void main(){
   vec4 c = texture(src,v);
-  if(on<.5){ o=c; return; }
-  float d = abs(v.y-.5); float r = smoothstep(.14,.6,d)*maxR;
-  if(r<.3){ o=c; return; }
-  vec4 acc=c; float w=1.;
-  for(int i=1;i<24;i++){ float fi=float(i); float a=fi*2.39996; float rr=sqrt(fi/23.)*r; acc+=texture(src,v+vec2(cos(a),sin(a))*rr/res); w+=1.; }
-  o = acc/w;
+  float d = abs(v.y-.5); float r = on>.5 ? smoothstep(.14,.6,d)*maxR : 0.;
+  if(r>=.3){
+    vec4 acc=c; float w=1.;
+    for(int i=1;i<24;i++){ float fi=float(i); float a=fi*2.39996; float rr=sqrt(fi/23.)*r; acc+=texture(src,v+vec2(cos(a),sin(a))*rr/res); w+=1.; }
+    c = acc/w;
+  }
+  if(c.a <= 0.){ o = c; return; }
+  vec3 col = grade(c.rgb/c.a);
+  if(night > .01){                                   // windows and street lamps come on after dark
+    vec3 L = texture(lif, v).rgb;
+    vec2 mp = (vec2(v.x,1.-v.y)*res - res*.5)/sc + cen;
+    float cs = max(4., 2.5/sc); vec2 cell = floor(mp/cs);
+    float h = hsh(cell); float on2 = step(.965, h) * step(hsh(cell + floor(t/25. + h*9.)), .9);
+    float built = (1. - step(.5, L.g)) * (1. - step(.5, L.b));
+    vec2 f = fract(mp/cs) - .5; float dot2 = 1. - smoothstep(.18, .42, max(abs(f.x), abs(f.y)));
+    float glow = on2 * built * night * max(dot2, .25*(1.-smoothstep(.0,.9,length(f))));
+    col = mix(col, vec3(1., .82, .48), clamp(glow, 0., 1.));
+  }
+  o = vec4(col*c.a, c.a);
+}`);
+
+// pass 5: rain, snow, fog and lightning over everything (screen space)
+const PW = prog(FSQ, `#version 300 es
+precision highp float; in vec2 v; out vec4 o; uniform vec2 res; uniform float t, rain, snow, flash, dpr, dark;
+float hsh(vec2 p){ return fract(sin(dot(p, vec2(127.1,311.7)))*43758.5453); }
+float rainLayer(vec2 p, float sz, float spd, float dens){
+  p.x += p.y*.16; vec2 g = vec2(3.*sz, 64.*sz); vec2 cell = floor(p/g); float h = hsh(cell.xx*vec2(1.,7.3));
+  if(h > dens) return 0.;
+  float y = fract(p.y/g.y*.5 - t*spd - h*13.);
+  float fx = abs(fract(p.x/g.x) - .5);
+  return (1. - step(.18, y)) * (1. - step(.5/(3.*sz)*1.5, fx));
+}
+float snowLayer(vec2 p, float sz, float spd){
+  vec2 g = vec2(26.*sz); p.y -= t*spd*60.*sz; p.x += sin(p.y/(40.*sz) + t)*6.*sz;
+  vec2 cell = floor(p/g); vec2 h = vec2(hsh(cell), hsh(cell+5.1));
+  if(h.x > .55) return 0.;
+  vec2 f = fract(p/g) - (.2 + .6*h); f *= g/sz;
+  return 1. - step(1.6, max(abs(f.x), abs(f.y)));
+}
+void main(){
+  vec2 p = vec2(v.x, 1.-v.y)*res/dpr;
+  float a = 0.; vec3 c = vec3(.86,.91,1.);
+  if(rain > 0.){ a += rainLayer(p, 1., 1.25, .55*rain)*.42 + rainLayer(p+37., .7, .9, .5*rain)*.28; }
+  if(snow > 0.){ float s = snowLayer(p, 1., .55) + snowLayer(p+91., .7, .35)*.8; a = max(a, s*.9*snow); c = vec3(1.); }
+  vec4 col = vec4(c*a, a);
+  col.rgb *= mix(1., .55, dark);
+  if(flash > 0.){ col = vec4(vec3(1.,1.,.97)*flash*.55 + col.rgb*(1.-flash*.55), max(col.a, flash*.55)); }
+  o = col;
 }`);
 
 // pass 4: clouds around the edge of the map (after tiny.london's approach: a distance field from the map edge decides
@@ -197,7 +275,15 @@ void main(){
 const PC = prog(FSQ, `#version 300 es
 precision highp float; precision highp sampler2D; in vec2 v; out vec4 o;
 uniform vec2 res, cen; uniform float sc, t;
-uniform sampler2D fieldTex, puffs, ids; uniform vec4 fieldInfo; uniform vec2 fieldRange; uniform vec2 clear[32]; uniform int nclear;
+uniform sampler2D fieldTex, puffs, ids; uniform vec4 fieldInfo;
+uniform vec3 gMul, gAdd, gHaze, gMistCol; uniform float gDesat, gGamma, gHazeA, gMist;
+vec3 grade(vec3 c){
+  float l = dot(c, vec3(.299,.587,.114)); c = mix(c, vec3(l), gDesat);
+  c = pow(max(c, 0.), vec3(gGamma)); c = c*gMul + gAdd;
+  c = mix(c, gHaze, gHazeA); c = mix(c, gMistCol, gMist);
+  return c;
+}
+ uniform vec2 fieldRange; uniform vec2 clear[32]; uniform int nclear;
 const float INSET = 700.;   // the bank reaches this far over the map edge
 const float BAND = 1600.;   // from the first stray puffs to a closed bank
 const float GAIN = 16.;
@@ -259,6 +345,7 @@ void main(){
     col = over(layer(img, 2000., 1., cov, aa), col);
     col = over(layer(img, 2300., 3., cov, aa), col);
   }
+  if(col.a > 0.) col.rgb = grade(col.rgb/col.a)*col.a;
   o = col;
 }`);
 
@@ -371,13 +458,16 @@ function draw(now) {
   // tilt-shift -> screen
   gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, W, H);
   gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
-  gl.useProgram(PB); bindQuad(PB, fsq);
+  skyGrade(now); if (now - (SKY.hudT || 0) > 1000) { SKY.hudT = now; updateHud(); }
+  gl.useProgram(PB); bindQuad(PB, fsq); setGrade(PB);
+  gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, FB.l); gl.uniform1i(U(PB, 'lif'), 1);
+  gl.uniform2f(U(PB, 'cen'), S.cx, S.cy); gl.uniform1f(U(PB, 'sc'), sc); gl.uniform1f(U(PB, 't'), now / 1000); gl.uniform1f(U(PB, 'night'), SKY.g.night);
   gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, FB.c2); gl.uniform1i(U(PB, 'src'), 0);
   gl.uniform2f(U(PB, 'res'), W, H);
   gl.uniform1f(U(PB, 'on'), S.tilt && !reduce && S.s > 0.12 ? 1 : 0);
   gl.uniform1f(U(PB, 'maxR'), 3.2 * dpr() * Math.min(1, (S.s - 0.12) / 0.25));
   gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
-  gl.useProgram(PC); bindQuad(PC, fsq);
+  gl.useProgram(PC); bindQuad(PC, fsq); setGrade(PC);
   if (FIELD && PUFFS) {
     gl.uniform2f(U(PC, 'res'), W, H); gl.uniform2f(U(PC, 'cen'), S.cx, S.cy); gl.uniform1f(U(PC, 'sc'), sc);
     gl.uniform1f(U(PC, 't'), reduce ? 0 : now / 1000);
@@ -388,11 +478,103 @@ function draw(now) {
     gl.uniform4f(U(PC, 'fieldInfo'), FINFO.origin[0], FINFO.origin[1], FINFO.scale, 0); gl.uniform2f(U(PC, 'fieldRange'), FINFO.lo, FINFO.range);
     gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); gl.disable(gl.BLEND);
   }
+  if (SKY.g.rain > 0 || SKY.g.snow > 0 || SKY.flash > 0) {
+    gl.useProgram(PW); bindQuad(PW, fsq);
+    gl.uniform2f(U(PW, 'res'), W, H); gl.uniform1f(U(PW, 't'), now / 1000); gl.uniform1f(U(PW, 'dpr'), dpr());
+    gl.uniform1f(U(PW, 'rain'), SKY.g.rain); gl.uniform1f(U(PW, 'snow'), SKY.g.snow); gl.uniform1f(U(PW, 'flash'), SKY.flash); gl.uniform1f(U(PW, 'dark'), SKY.g.dark);
+    gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); gl.disable(gl.BLEND);
+  }
   drawOverlay(); placePins();
   if (!pending && !first) { first = true; $('load').remove(); }
 }
 let first = false, WIND = [0, 0];
 const HOME = {x: 12600, y: 6500, s: 0.075};   // the whole harbour
+
+// ---------- sky: real time and weather in Nagasaki, or chosen by hand (after tiny.london) ----------
+const LAT = 32.745, LON = 129.873, TZ = 'Asia/Tokyo';
+const SKY = {liveTime: true, liveWx: true, hour: 12, wx: 'clear', code: null, rise: 0, set: 0, flash: 0, nextBolt: 0, g: null};
+const WX = {   // kind: label, Japanese, rain, snow, overcast, fog
+  clear:  ['Clear', '晴れ', 0, 0, 0, 0], partly: ['Partly cloudy', 'くもり時々晴れ', 0, 0, .15, 0], cloudy: ['Overcast', 'くもり', 0, 0, .5, 0],
+  fog: ['Fog', '霧', 0, 0, .3, 1], drizzle: ['Drizzle', '小雨', .4, 0, .5, 0], rain: ['Rain', '雨', .85, 0, .6, 0],
+  storm: ['Thunderstorm', '雷雨', 1, 0, .7, 0], snow: ['Snow', '雪', 0, 1, .55, 0]};
+function wxFromCode(d) {
+  return d <= 0 ? 'clear' : d === 1 ? 'clear' : d === 2 ? 'partly' : d === 3 ? 'cloudy' : d === 45 || d === 48 ? 'fog' : d >= 51 && d <= 57 ? 'drizzle'
+    : d >= 61 && d <= 67 || d >= 80 && d <= 82 ? 'rain' : d >= 71 && d <= 77 || d === 85 || d === 86 ? 'snow' : d >= 95 ? 'storm' : 'clear';
+}
+function sunTimes(ms) {   // NOAA approximation; returns sunrise/sunset as hours in Japan time
+  const dt = new Date(ms), y0 = Date.UTC(dt.getUTCFullYear(), 0, 1), n = Math.floor((ms - y0) / 864e5), g = 2 * Math.PI / 365 * n, rad = Math.PI / 180;
+  const eq = 229.18 * (75e-6 + .001868 * Math.cos(g) - .032077 * Math.sin(g) - .014615 * Math.cos(2 * g) - .040849 * Math.sin(2 * g));
+  const dec = .006918 - .399912 * Math.cos(g) + .070257 * Math.sin(g) - .006758 * Math.cos(2 * g) + .000907 * Math.sin(2 * g) - .002697 * Math.cos(3 * g) + .00148 * Math.sin(3 * g);
+  const ha = Math.acos(Math.max(-1, Math.min(1, Math.cos(90.833 * rad) / (Math.cos(LAT * rad) * Math.cos(dec)) - Math.tan(LAT * rad) * Math.tan(dec)))) / rad;
+  const toJ = m => ((m / 60 + 9) % 24 + 24) % 24;
+  return {rise: toJ(720 - 4 * (LON + ha) - eq), set: toJ(720 - 4 * (LON - ha) - eq)};
+}
+function nowHourJST() { const p = new Intl.DateTimeFormat('en-GB', {timeZone: TZ, hour: '2-digit', minute: '2-digit', hourCycle: 'h23'}).formatToParts(new Date());
+  return +p.find(x => x.type === 'hour').value + +p.find(x => x.type === 'minute').value / 60; }
+// colour grades through the day: [mul, add, desat, gamma, haze colour, haze amount, night]
+const G_DAY = [[1, 1, 1], [0, 0, 0], 0, 1, [1, 1, 1], 0, 0];
+const G_MORN = [[1.03, 1, .95], [.01, .01, .02], .06, .97, [1, .9, .8], .05, 0];
+const G_DAWN = [[.72, .66, .82], [.03, .02, .05], .28, 1.02, [1, .62, .62], .16, .35];
+const G_GOLD = [[1.13, .9, .7], [0, 0, 0], .06, 1, [1, .64, .4], .14, 0];
+const G_DUSK = [[.52, .46, .66], [.02, .015, .05], .32, 1.05, [.66, .38, .56], .16, .65];
+const G_NIGHT = [[.25, .3, .5], [.01, .015, .04], .45, 1.1, [.4, .45, .65], 0, 1];
+function keyframes() { const {rise, set} = SKY; return [[rise - 1, G_NIGHT], [rise - .33, G_DAWN], [rise + 1, G_MORN], [rise + 2.5, G_DAY], [set - 2, G_DAY], [set - .5, G_GOLD], [set + .42, G_DUSK], [set + 1.2, G_NIGHT]]; }
+const lerp = (a, b, k) => Array.isArray(a) ? a.map((x, i) => x + (b[i] - x) * k) : a + (b - a) * k;
+function gradeAt(h) {
+  const K = keyframes(); let a, b, k;
+  if (h <= K[0][0] || h >= K[K.length - 1][0]) return G_NIGHT;
+  for (let i = 1; i < K.length; i++) if (h <= K[i][0]) { a = K[i - 1]; b = K[i]; k = (h - a[0]) / (b[0] - a[0]); break; }
+  k = k * k * (3 - 2 * k); return a[1].map((x, i) => lerp(x, b[1][i], k));
+}
+function phaseName(h) { const {rise, set} = SKY;
+  return h < rise - .5 || h > set + 1 ? ['Night', '夜'] : h < rise + .75 ? ['Dawn', '夜明け'] : h < 11 ? ['Morning', '朝'] : h < set - 1 ? ['Day', '昼'] : h < set + .3 ? ['Evening', '夕方'] : ['Dusk', '日暮れ']; }
+function skyGrade(now) {
+  const h = SKY.liveTime ? nowHourJST() : SKY.hour; SKY.h = h;
+  const w = WX[SKY.wx]; let [mul, add, desat, gamma, haze, hazeA, night] = gradeAt(h);
+  const oc = w[4], fog = w[5], wet = Math.max(w[2], w[3] * .6);
+  desat = Math.min(1, desat + oc * .45); mul = mul.map(x => x * (1 - oc * .22 - wet * .1)); add = add.map(x => x + oc * .035);
+  // lightning in storms
+  if (SKY.wx === 'storm' && !reduce) { if (now > SKY.nextBolt) { SKY.flash = 1; SKY.nextBolt = now + 4000 + Math.random() * 9000; } }
+  SKY.flash *= .86; if (SKY.flash < .01) SKY.flash = 0;
+  const night2 = Math.min(1, night + (oc > .45 ? .12 * night : 0));
+  SKY.g = {mul: mul.map(x => x + SKY.flash * .5), add, desat, gamma, haze, hazeA, mist: fog * .55, mistCol: night > .5 ? [.32, .36, .48] : [.82, .85, .88],
+    night: night2, rain: reduce ? 0 : w[2], snow: reduce ? 0 : w[3], dark: night};
+}
+function setGrade(p) { const g = SKY.g;
+  gl.uniform3fv(U(p, 'gMul'), g.mul); gl.uniform3fv(U(p, 'gAdd'), g.add); gl.uniform3fv(U(p, 'gHaze'), g.haze); gl.uniform3fv(U(p, 'gMistCol'), g.mistCol);
+  gl.uniform1f(U(p, 'gDesat'), g.desat); gl.uniform1f(U(p, 'gGamma'), g.gamma); gl.uniform1f(U(p, 'gHazeA'), g.hazeA); gl.uniform1f(U(p, 'gMist'), g.mist); }
+async function fetchWeather() {
+  try {
+    const r = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${LAT}&longitude=${LON}&current=weather_code&timezone=Asia%2FTokyo`);
+    const j = await r.json(); SKY.code = j.current.weather_code; if (SKY.liveWx) { SKY.wx = wxFromCode(SKY.code); updateHud(); }
+  } catch (e) { /* offline or blocked: keep the last weather */ }
+}
+const ICONS = {
+  sun: ['......##......', '......##......', '..##......##..', '..##.####.##..', '....######....', '...########...', '##.########.##', '##.########.##', '...########...', '....######....', '..##.####.##..', '..##......##..', '......##......', '......##......'],
+  moon: ['..............', '....#####.....', '..#####.......', '.#####........', '.####.........', '####..........', '####..........', '####..........', '####..........', '.####.........', '.#####........', '..#####.......', '....#####.....', '..............'],
+  cloud: ['..............', '..............', '..............', '......###.....', '....#######...', '...#########..', '..###########.', '.#############', '.#############', '..###########.', '..............', '..............', '..............', '..............'],
+  partly: ['...#..........', '.#...#........', '...###........', '#.#####.#.....', '..#####.......', '...###.###....', '.#...#######..', '....#########.', '..###########.', '.#############', '.#############', '..###########.', '..............', '..............'],
+  rain: ['......###.....', '....#######...', '...#########..', '..###########.', '.#############', '.#############', '..###########.', '..............', '..#...#...#...', '.#...#...#....', '..............', '...#...#...#..', '..#...#...#...', '..............'],
+  storm: ['......###.....', '....#######...', '...#########..', '..###########.', '.#############', '.#############', '..###########.', '......##......', '.....##.......', '....######....', '.......##.....', '......##......', '.....#........', '..............'],
+  snow: ['......###.....', '....#######...', '...#########..', '..###########.', '.#############', '.#############', '..###########.', '..............', '..#....#....#.', '..............', '....#....#....', '..............', '..#....#....#.', '..............'],
+  fog: ['..............', '..............', '..##########..', '..............', '############..', '..............', '..############', '..............', '############..', '..............', '...########...', '..............', '..............', '..............']};
+function iconSvg(name) { return '<svg viewBox="0 0 14 14" width="26" height="26" shape-rendering="crispEdges" aria-hidden="true">' +
+  ICONS[name].map((row, y) => [...row].map((ch, x) => ch === '#' ? `<rect x="${x}" y="${y}" width="1" height="1" fill="currentColor"/>` : '').join('')).join('') + '</svg>'; }
+function updateHud() {
+  if (!SKY.g) return; const h = SKY.h ?? 12, ph = phaseName(h), w = WX[SKY.wx];
+  const hh = Math.floor(h), mm = Math.floor((h - hh) * 60);
+  $('skyTime').textContent = String(hh).padStart(2, '0') + ':' + String(mm).padStart(2, '0');
+  $('skySub').textContent = w[0] + ' · ' + ph[0]; $('skySubJa').textContent = w[1] + ' · ' + ph[1];
+  const dark = ph[0] === 'Night' || ph[0] === 'Dusk';
+  const ic = SKY.wx === 'clear' ? (dark ? 'moon' : 'sun') : SKY.wx === 'partly' ? (dark ? 'moon' : 'partly') : SKY.wx === 'cloudy' ? 'cloud' : SKY.wx === 'drizzle' ? 'rain' : SKY.wx;
+  $('skyIcon').innerHTML = iconSvg(ic);
+  $('skyBtn').setAttribute('aria-label', `Nagasaki ${SKY.liveTime ? 'now' : '(chosen)'}: ${$('skyTime').textContent}, ${w[0]}, ${ph[0]}. Change time and weather`);
+  $('skyLive').hidden = !(SKY.liveTime && SKY.liveWx);
+  $('tSlider').value = Math.round(h * 4) / 4; $('tVal').textContent = $('skyTime').textContent;
+  for (const b of document.querySelectorAll('#wxRow button')) b.setAttribute('aria-pressed', b.dataset.wx === (SKY.liveWx ? 'live' : SKY.wx));
+  for (const b of document.querySelectorAll('#tRow button')) b.setAttribute('aria-pressed', b.dataset.t === 'live' ? SKY.liveTime : !SKY.liveTime && Math.abs(presetHour(b.dataset.t) - SKY.hour) < .01);
+}
+
 
 // ---------- overlay: clouds + new-area outline ----------
 let FIELD = null, FINFO = null, PUFFS = null, IDS = null, CLEAR = new Float32Array(0);
@@ -436,6 +618,13 @@ function openPlace(p, fly) {
 }
 function closePlace() { active = null; $('panel').hidden = true; PLACES.forEach(q => { q.el.classList.remove('on'); q.card.setAttribute('aria-pressed', false); }); }
 $('pClose').onclick = closePlace;
+function saveSky() { try { localStorage.setItem('tn_sky', JSON.stringify({liveTime: SKY.liveTime, liveWx: SKY.liveWx, hour: SKY.hour, wx: SKY.liveWx ? undefined : SKY.wx})); } catch (e) {} }
+$('skyBtn').onclick = () => { const p = $('skyPanel'); p.hidden = !p.hidden; $('skyBtn').setAttribute('aria-expanded', !p.hidden); };
+const presetHour = t => t === 'dawn' ? SKY.rise - .25 : t === 'eve' ? SKY.set - .3 : +t;
+for (const b of document.querySelectorAll('#tRow button')) b.onclick = () => { if (b.dataset.t === 'live') SKY.liveTime = true; else { SKY.liveTime = false; SKY.hour = presetHour(b.dataset.t); } saveSky(); updateHud(); };
+$('tSlider').oninput = e => { SKY.liveTime = false; SKY.hour = +e.target.value; saveSky(); updateHud(); };
+for (const b of document.querySelectorAll('#wxRow button')) b.onclick = () => { if (b.dataset.wx === 'live') { SKY.liveWx = true; if (SKY.code !== null) SKY.wx = wxFromCode(SKY.code); } else { SKY.liveWx = false; SKY.wx = b.dataset.wx; SKY.nextBolt = 0; } saveSky(); updateHud(); };
+addEventListener('keydown', e => { if (e.key === 'Escape') { $('skyPanel').hidden = true; $('skyBtn').setAttribute('aria-expanded', 'false'); } });
 function setLang(l) { $('panel').dataset.lang = l; $('lEn').setAttribute('aria-pressed', l === 'en'); $('lJa').setAttribute('aria-pressed', l === 'ja'); try { localStorage.setItem('tn_lang', l); } catch (e) {} }
 $('lEn').onclick = () => setLang('en'); $('lJa').onclick = () => setLang('ja');
 try { const l = localStorage.getItem('tn_lang'); if (l) setLang(l); } catch (e) {} $('pFly').onclick = () => active && flyTo(active.x, active.y, 1.0);
@@ -537,6 +726,9 @@ if (gl) (async () => {
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.REPEAT); return tx; };
     [PUFFS, IDS] = await Promise.all([ctex('clouds_puffs.png', gl.LINEAR, true), ctex('clouds_ids.png', gl.NEAREST, false)]);
     CLEAR = new Float32Array(PLACES.slice(0, 32).flatMap(p => [p.x, p.y]));
+    { const st = sunTimes(Date.now()); SKY.rise = st.rise; SKY.set = st.set; }
+    try { const v = JSON.parse(localStorage.getItem('tn_sky') || 'null'); if (v) Object.assign(SKY, v); } catch (e) {}
+    fetchWeather(); setInterval(fetchWeather, 10 * 60 * 1000);
     clampView(); buildPlaces(); requestAnimationFrame(draw);
   } catch (err) { $('load').textContent = 'The map could not load: ' + err.message; }
 })();

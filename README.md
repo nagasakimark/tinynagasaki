@@ -8,6 +8,9 @@ An isometric, illustrated map of Nagasaki harbour, around Nagasaki Harbour. `ind
 - **Place names, schools, roads and rail lines:** 国土地理院 (Geospatial Information Authority of Japan), 地理院地図 vector tiles. 出典：国土地理院
 - **Ideas:** the moving trees and water, tilt-shift blur, place windows and the strip of places are modelled on how [tinyrj.com](https://tinyrj.com) works, and the cloud bank around the map on [tiny.london](https://tiny.london) (its colours and the idea of a distance field from the map edge); all code here is our own.
 
+## Weather
+- **Live weather for Nagasaki City:** [Open-Meteo](https://open-meteo.com) (CC BY 4.0). Sunrise and sunset are calculated in the page. The weather icons and the idea of recolouring the map by time of day follow [tiny.london](https://tiny.london).
+
 ## Place photos
 Photos in `places/` are from Wikimedia Commons, used under their licences (CC BY / CC BY-SA / CC0 / public domain as listed).
 - Megami Bridge (女神大橋): "Nagasaki Megami Bridge.jpg" by Houjyou-Minori, CC BY-SA 4.0, via Wikimedia Commons — https://commons.wikimedia.org/wiki/File:Nagasaki_Megami_Bridge.jpg (cropped and resized)
