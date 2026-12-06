@@ -576,7 +576,7 @@ function initTraffic(roads, boats) {
   const Pinv = (x, y) => { x *= S0; y *= S0; return [(x * -u[1] - r[1] * y) / det, (r[0] * y - x * -u[0]) / det]; };
   // roads: cumulative metres per vertex
   const R = roads.p.map((f, i) => { const n = f.length / 4, cum = new Float32Array(n); for (let k = 1; k < n; k++) cum[k] = cum[k - 1] + Math.hypot(f[k * 4 + 2] - f[k * 4 - 2], f[k * 4 + 3] - f[k * 4 - 1]);
-    return {f, cum, len: cum[n - 1], w: roads.w[i], tunnel: roads.t[i], a: roads.a[i], b: roads.b[i]}; });
+    return {f, cum, len: cum[n - 1], w: roads.w[i], tunnel: roads.t[i], a: roads.a[i], b: roads.b[i], z: roads.z ? roads.z[i] : null}; });
   const adj = new Map(); R.forEach((q, i) => { for (const nd of [q.a, q.b]) { if (!adj.has(nd)) adj.set(nd, []); adj.get(nd).push(i); } });
   let rnd = 12345; const rand = () => (rnd = (rnd * 1664525 + 1013904223) >>> 0) / 4294967296;
   const PAL = [[.94, .95, .96], [.94, .95, .96], [.94, .95, .96], [.75, .77, .8], [.75, .77, .8], [.13, .14, .16], [.13, .14, .16], [.45, .47, .5], [.22, .35, .62], [.72, .16, .14], [.86, .8, .66], [.95, .78, .2], [.28, .5, .32]];
@@ -586,7 +586,7 @@ function initTraffic(roads, boats) {
     let n = q.len / per; n = Math.floor(n) + (rand() < n % 1 ? 1 : 0);
     for (let k = 0; k < n; k++) {
       const big = rand() < .07, c = big ? (rand() < .5 ? [.3, .55, .35] : [.92, .92, .92]) : PAL[Math.floor(rand() * PAL.length)];
-      cars.push({r: i, s: rand() * q.len, dir: rand() < .5 ? 1 : -1, seg: 0, v: (q.w >= 8 ? 9 : 6) * (.75 + rand() * .5), L: big ? 10 : 4.3, W: big ? 2.4 : 1.75, c});
+      cars.push({r: i, s: rand() * q.len, dir: rand() < .5 ? 1 : -1, seg: 0, fade: 1, v: (q.w >= 8 ? 9 : 6) * (.75 + rand() * .5), L: big ? 10 : 4.3, W: big ? 2.4 : 1.75, c});
     }
   }
   // boats
@@ -610,31 +610,52 @@ function stepTraffic(now, x0, y0, x1, y1) {
   const push = (x, y, lx, ly, wx, wy, k, c, a, z) => { const o = n * 12; out[o] = x; out[o + 1] = y; out[o + 2] = lx; out[o + 3] = ly; out[o + 4] = wx; out[o + 5] = wy; out[o + 6] = k; out[o + 7] = z || 0; out[o + 8] = c[0]; out[o + 9] = c[1]; out[o + 10] = c[2]; out[o + 11] = a; n++; };
   const u = META.up, Sm = META.m_per_px, UP = u[2] / Sm;          // map px per metre of height (straight up the screen)
   const vis = [];
+  // position on a road at distance s (metres from its start): screen px, ground metres, height
+  const at = (q, s) => {
+    const cum = q.cum, f = q.f, n = cum.length; s = Math.max(0, Math.min(q.len, s));
+    let lo = 0, hi = n - 1; while (hi - lo > 1) { const m = (lo + hi) >> 1; if (cum[m] <= s) lo = m; else hi = m; }
+    const k = (s - cum[lo]) / Math.max(1e-3, cum[hi] - cum[lo]), i = lo * 4, j = hi * 4;
+    return [f[i] + (f[j] - f[i]) * k, f[i + 1] + (f[j + 1] - f[i + 1]) * k, f[i + 2] + (f[j + 2] - f[i + 2]) * k, f[i + 3] + (f[j + 3] - f[i + 3]) * k,
+            q.z ? q.z[lo] + (q.z[hi] - q.z[lo]) * k : 0];
+  };
+  // ground direction leaving a junction along road ni
+  const outDir = (nq, fromA) => { const p0 = at(nq, fromA ? 0 : nq.len), p1 = at(nq, fromA ? 12 : nq.len - 12); const l = Math.hypot(p1[2] - p0[2], p1[3] - p0[3]) || 1; return [(p1[2] - p0[2]) / l, (p1[3] - p0[3]) / l]; };
+  const respawn = c => { const i = Math.floor(T.rand() * T.R.length), q = T.R[i]; c.r = i; c.s = T.rand() * q.len; c.dir = T.rand() < .5 ? 1 : -1; c.fade = 0; };
   for (const c of T.cars) {
-    let q = T.R[c.r]; c.s += c.dir * c.v * dt;
-    if (c.s < 0 || c.s > q.len) {                         // reached a junction: carry on along another road, or turn round
-      const nd = c.s > q.len ? q.b : q.a, opts = (T.adj.get(nd) || []).filter(i => i !== c.r);
-      if (opts.length) { const ni = opts[Math.floor(T.rand() * opts.length)], nq = T.R[ni]; c.r = ni; q = nq; if (nq.a === nd) { c.dir = 1; c.s = 0; c.seg = 0; } else { c.dir = -1; c.s = nq.len; c.seg = nq.cum.length - 2; } }
-      else { c.dir = -c.dir; c.s = Math.max(0, Math.min(q.len, c.s)); }
+    let q = T.R[c.r]; c.s += c.dir * c.v * dt; c.fade = Math.min(1, c.fade + dt);
+    if (c.s < 0 || c.s > q.len) {                         // reached a junction: take a road that carries on in roughly the same direction
+      const end = c.s > q.len, nd = end ? q.b : q.a, over = end ? c.s - q.len : -c.s;
+      const inD = outDir(q, !end); inD[0] = -inD[0]; inD[1] = -inD[1];   // direction we arrive in
+      const opts = [];
+      for (const ni of (T.adj.get(nd) || [])) {
+        if (ni === c.r) continue; const nq = T.R[ni];
+        for (const fromA of [true, false]) {
+          if ((fromA ? nq.a : nq.b) !== nd) continue; const d = outDir(nq, fromA), cos = d[0] * inD[0] + d[1] * inD[1];
+          if (cos > -.35) opts.push([ni, fromA, 1.2 + cos]);       // straight on is likeliest, no sharp U-turns
+        }
+      }
+      if (!opts.length) { respawn(c); continue; }          // dead end: the car leaves and another one appears elsewhere
+      let tot = opts.reduce((a, o) => a + o[2], 0), pick = T.rand() * tot, o = opts[0];
+      for (const x of opts) { pick -= x[2]; if (pick <= 0) { o = x; break; } }
+      c.r = o[0]; q = T.R[c.r]; c.dir = o[1] ? 1 : -1; c.s = o[1] ? over : q.len - over;
     }
-    const cum = q.cum; while (c.seg < cum.length - 2 && c.s > cum[c.seg + 1]) c.seg++; while (c.seg > 0 && c.s < cum[c.seg]) c.seg--;
     if (!showCars || q.tunnel) continue;
-    const f = q.f, i = c.seg * 4, k = (c.s - cum[c.seg]) / Math.max(1e-3, cum[c.seg + 1] - cum[c.seg]);
-    const x = f[i] + (f[i + 4] - f[i]) * k, y = f[i + 1] + (f[i + 5] - f[i + 1]) * k;
-    if (x < x0 || x > x1 || y < y0 || y > y1) continue;
-    const e = f[i + 2] + (f[i + 6] - f[i + 2]) * k, nn = f[i + 3] + (f[i + 7] - f[i + 3]) * k;
-    const z = (META.v1 - y * Sm - e * u[0] - nn * u[1]) / u[2] - 33.15;     // the road's height, from where it sits on the map
-    vis.push([c, q, x, y, f[i + 6] - f[i + 2], f[i + 7] - f[i + 3], z]);
+    const p = at(q, c.s);
+    if (p[0] < x0 || p[0] > x1 || p[1] < y0 || p[1] > y1) continue;
+    vis.push([c, q, p]);
   }
-  vis.sort((p, q) => p[3] - q[3]);                        // far (top of screen) first, near last
-  for (const [c, q, x, y, de0, dn0, z] of vis) {
-    const dl = Math.hypot(de0, dn0) || 1, de = de0 / dl * c.dir, dn = dn0 / dl * c.dir;
+  vis.sort((p, q) => p[2][1] - q[2][1]);                  // far (top of screen) first, near last
+  for (const [c, q, p] of vis) {
+    // heading from a little behind to a little ahead: cars steer smoothly round bends instead of snapping
+    const ahead = at(q, c.s + c.dir * 4), back = at(q, c.s - c.dir * 4);
+    let de = ahead[2] - back[2], dn = ahead[3] - back[3]; const dl = Math.hypot(de, dn) || 1; de /= dl; dn /= dl;
+    let x = (ahead[0] + back[0] + 2 * p[0]) / 4, y = (ahead[1] + back[1] + 2 * p[1]) / 4;
     const lane = q.w * .22, [ox, oy] = T.P(-dn * lane, de * lane);          // keep left, as in Japan
     const [lx, ly] = T.P(de * c.L / 2, dn * c.L / 2), [wx, wy] = T.P(-dn * c.W / 2, de * c.W / 2);
-    const hgt = c.L > 6 ? 2.9 : 1.45, top = hgt * UP;
-    push(x + ox, y + oy, lx, ly, wx, wy, 10, c.c, carA, z);                              // sides: the footprint and a middle slice
-    push(x + ox, y + oy - top * .5, lx, ly, wx, wy, 10, c.c, carA, z + hgt * .5);
-    push(x + ox, y + oy - top, lx, ly, wx, wy, 0, c.c, carA, z + hgt);                   // roof
+    const hgt = c.L > 6 ? 2.9 : 1.45, top = hgt * UP, z = p[4], a = carA * c.fade;
+    push(x + ox, y + oy, lx, ly, wx, wy, 10, c.c, a, z);                              // sides: the footprint and a middle slice
+    push(x + ox, y + oy - top * .5, lx, ly, wx, wy, 10, c.c, a, z + hgt * .5);
+    push(x + ox, y + oy - top, lx, ly, wx, wy, 0, c.c, a, z + hgt);                   // roof
   }
   for (const b of T.bts) {
     const R = b.R, dwell = 25, tr = R.len * .85 * META.m_per_px / b.speed, cyc = 2 * tr + 2 * dwell;

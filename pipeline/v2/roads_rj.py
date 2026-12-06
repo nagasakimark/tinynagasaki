@@ -47,13 +47,41 @@ keep = [r for r in roads if r['ftCode'] in (2701, 2703, 2704) and r['width_m'] >
 print('roads kept', len(keep))
 allpts = np.concatenate([np.array([[q[2], q[3]] for q in r['pts']]) for r in keep])
 E, N = ll_to_en(allpts[:, 0], allpts[:, 1])
-Z = np.full(E.shape, 40.0)
-for it in range(6):
-    px, py = project(E, N, Z); h = heights(px, py)
-    Z = np.where(np.isnan(h), Z, 0.5 * Z + 0.5 * h)
+# road height: ground level for ordinary roads (the surface model with buildings and trees opened away),
+# the bridge deck for bridges (the highest height that agrees with what the render shows there)
+from scipy import ndimage
+D = np.load(f'{G}/geo/dsm.npz'); dsm = D['dsm'].astype(np.float32); cell = float(D['cell']); e0, n1 = int(D['e0']), int(D['n1'])
+dsm = np.where(np.isfinite(dsm), dsm, np.nanmin(dsm))
+k = max(3, int(round(36 / cell)) | 1)
+ground = ndimage.grey_opening(dsm, size=(k, k)); ground = ndimage.gaussian_filter(ground, 1.0)
+def ground_at(e, n):
+    ci = np.clip(((e - e0) / cell).astype(int), 0, dsm.shape[1] - 1); ri = np.clip(((n1 - n) / cell).astype(int), 0, dsm.shape[0] - 1)
+    return ground[ri, ci]
+Zg = ground_at(E, N)
+code = np.concatenate([np.full(len(r['pts']), r['ftCode']) for r in keep])
+Z = Zg.copy()
+# ordinary roads: the lowest height near the ground estimate at which the render shows a surface (the road itself)
+nb = ~(code == 2703); En, Nn, Zn = E[nb], N[nb], Zg[nb]; found = np.zeros(En.shape, bool); zf = Zn.copy()
+for dz in np.arange(-20, 20.1, 0.5):
+    z = Zn + dz; px_, py_ = project(En, Nn, z); hh = heights(px_, py_)
+    hit = ~found & (np.abs(hh - z) < 1.2); zf[hit] = z[hit]; found |= hit
+print('roads seen in the render', round(found.mean(), 3))
+Z[nb] = zf
+br = code == 2703
+if br.any():
+    best = Zg[br].copy(); Eb, Nb = E[br], N[br]
+    for z in np.arange(140, 30, -1.0):                # from the top down: first height where the render's surface matches
+        px_, py_ = project(Eb, Nb, np.full(Eb.shape, z)); hh = heights(px_, py_)
+        hit = (np.abs(hh - z) < 2.5) & (best == Zg[br]) & (z > Zg[br] + 4)
+        best[hit] = z
+    Z[br] = best
+i0 = 0
+for r in keep:
+    n = len(r['pts'])
+    if n >= 3: Z[i0:i0 + n] = ndimage.median_filter(Z[i0:i0 + n], size=3, mode='nearest')
+    i0 += n
 px, py = project(E, N, Z); valid = ~np.isnan(heights(px, py))
-
-out = dict(p=[], w=[], t=[], a=[], b=[])
+out = dict(p=[], w=[], t=[], a=[], b=[], z=[])
 nodes = {}
 def node(x, y):
     k = (round(x / 3), round(y / 3))          # endpoints within ~1 m join
@@ -73,6 +101,7 @@ for r in keep:
         xs, ys, es, ns = px[sl][idx], py[sl][idx], E[sl][idx], N[sl][idx]
         if np.hypot(np.diff(es), np.diff(ns)).sum() < 15: return
         flat = np.stack([xs, ys, es, ns], 1).round(1).ravel().tolist()
+        out['z'].append([round(float(q), 1) for q in (Z[sl][idx] - 33.15)])
         out['p'].append(flat); out['w'].append(r['width_m']); out['t'].append(1 if tunnel else 0)
         out['a'].append(0)
         out['b'].append(0)
@@ -81,12 +110,76 @@ for r in keep:
         else: flush(run); run = []
     flush(run)
 
-# tunnels' projected ends must meet the roads they join: nodes are matched by ground position instead
-nodes.clear(); out['a'] = []; out['b'] = []
 def gnode(e, n):
     k = (round(e / 1.5), round(n / 1.5))
     if k not in nodes: nodes[k] = len(nodes)
     return nodes[k]
+# --- snap each road sideways onto the asphalt seen in the render (GSI centrelines can be several metres off)
+from PIL import Image
+rcache = {}
+def rtile(r, c):
+    if (r, c) not in rcache:
+        if len(rcache) > 60: rcache.pop(next(iter(rcache)))
+        p = f'{G}/render_rj/r{r:02d}_c{c:02d}.png'
+        if os.path.exists(p):
+            a_ = np.asarray(Image.open(p).convert('RGB'), np.float32)
+            lum = a_ @ np.array([.299, .587, .114], np.float32); sat = a_.max(-1) - a_.min(-1)
+            asp = np.exp(-sat / 14.0) * ((lum > 50) & (lum < 175)) * (1 - ((a_[..., 2] > a_[..., 0] + 18) & (lum < 120)))
+            rcache[(r, c)] = ndimage.gaussian_filter(asp.astype(np.float32), 2.0)
+        else: rcache[(r, c)] = None
+    return rcache[(r, c)]
+def asphalt(x, y):
+    c = np.clip(((x - 64) // ST).astype(int), 0, M['cols'] - 1); r = np.clip(((y - 64) // ST).astype(int), 0, M['rows'] - 1)
+    out = np.zeros(x.shape, np.float32)
+    for rr, cc in set(zip(r.ravel().tolist(), c.ravel().tolist())):
+        t = rtile(rr, cc)
+        if t is None: continue
+        m = (r == rr) & (c == cc); xi = np.clip((x[m] - cc * ST).astype(int), 0, T - 1); yi = np.clip((y[m] - rr * ST).astype(int), 0, T - 1)
+        out[m] = t[yi, xi]
+    return out
+OFF = np.arange(-27, 28, 3, dtype=np.float32)
+moves = []
+for pi, flat in enumerate(out['p']):
+    if out['t'][pi]: moves.append(None); continue
+    v = np.array(flat, np.float32).reshape(-1, 4); xy = v[:, :2]
+    d = np.diff(xy, axis=0); L = np.hypot(d[:, 0], d[:, 1]); cum = np.concatenate([[0], np.cumsum(L)])
+    if cum[-1] < 20: moves.append(None); continue
+    ss = np.arange(0, cum[-1], 4.0); seg = np.clip(np.searchsorted(cum, ss, 'right') - 1, 0, len(L) - 1)
+    k = ((ss - cum[seg]) / np.maximum(L[seg], 1e-3))[:, None]; pts = xy[seg] + d[seg] * k
+    nrm = np.stack([-d[seg, 1], d[seg, 0]], 1) / np.maximum(L[seg], 1e-3)[:, None]
+    hw = 0.35 * out['w'][pi] / M['m_per_px']                       # look for asphalt across the road's width, so lines centre on it
+    A = lambda o: asphalt(pts[:, 0] + nrm[:, 0] * o, pts[:, 1] + nrm[:, 1] * o)
+    sc = np.stack([(A(o) + np.minimum(A(o - hw), A(o + hw))) / 2 for o in OFF], 1)   # samples x offsets
+    win = max(3, int(160 / 4))                                                                        # judge over ~45 m
+    scs = ndimage.uniform_filter1d(sc, win, axis=0, mode='nearest') - 0.0015 * np.abs(OFF)[None]       # prefer small moves
+    best = OFF[np.argmax(scs, 1)]; gain = scs.max(1) - scs[:, len(OFF) // 2]
+    best = np.where(gain > 0.06, best, 0)
+    best = ndimage.gaussian_filter1d(ndimage.median_filter(best, 9, mode='nearest'), 6, mode='nearest')
+    # per vertex
+    vo = np.interp(cum, ss, best)
+    vn = np.zeros((len(xy), 2), np.float32)
+    for q in range(len(xy)):
+        dd = (d[min(q, len(d) - 1)] + d[max(q - 1, 0)]); vn[q] = [-dd[1], dd[0]] / max(np.hypot(*dd), 1e-3)
+    moves.append((vo[:, None] * vn, cum))
+# junctions: every road meeting at a junction gets the same shift there
+nodes.clear()
+ends = {}
+for pi, flat in enumerate(out['p']):
+    for at, (e_, n_) in ((0, (flat[2], flat[3])), (-1, (flat[-2], flat[-1]))):
+        if moves[pi] is not None: ends.setdefault(gnode(e_, n_), []).append(moves[pi][0][at])
+nshift = {k: np.mean(v, 0) for k, v in ends.items()}
+for pi, flat in enumerate(out['p']):
+    if moves[pi] is None: continue
+    mv, cum = moves[pi]; v = np.array(flat, np.float32).reshape(-1, 4)
+    a0 = nshift[gnode(flat[2], flat[3])]; a1 = nshift[gnode(flat[-2], flat[-1])]
+    wa = np.clip(1 - cum / 60, 0, 1)[:, None]; wb = np.clip(1 - (cum[-1] - cum) / 60, 0, 1)[:, None]
+    mv = mv * (1 - wa) * (1 - wb) + a0 * wa * (1 - wb) + a1 * wb * (1 - wa) + (a0 + a1) / 2 * wa * wb
+    mv[0] = a0; mv[-1] = a1
+    v[:, :2] += mv; out['p'][pi] = [round(float(q), 1) for q in v.ravel()]
+print('snapped')
+nodes.clear()
+# tunnels' projected ends must meet the roads they join: nodes are matched by ground position instead
+nodes.clear(); out['a'] = []; out['b'] = []
 for flat in out['p']:
     out['a'].append(gnode(flat[2], flat[3])); out['b'].append(gnode(flat[-2], flat[-1]))
 deg = np.bincount(np.array(out['a'] + out['b']), minlength=len(nodes))
