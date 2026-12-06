@@ -192,33 +192,35 @@ void main(){
     vec2 d = (wind*sway*spell*1.5 + perp*rust*.45)*L.r;     // in map px
     d = floor(d+.5);                                          // snap to whole drawing pixels
     vec2 sv = v + vec2(d.x,-d.y)*sc/res;
-    if(texture(lif,sv).g>.5) c = texture(col,sv);
+    if(abs(texture(lif,sv).b-.25)<.1) c = texture(col,sv);
   }
-  if(L.b>.5){
+  if(L.b>.4){
     float tw = floor(t*6.)/6.;                                // 6 fps
     float band = floor(mp.y/3.);
     float dx = floor(sin(1.7*tw+.35*band+n(vec2(band*.3,mp.x/90.))*3.)+.5);
     vec2 sv = v + vec2(dx*sc/res.x,0);
-    if(texture(lif,sv).b>.5) c = texture(col,sv);
+    if(texture(lif,sv).b>.4) c = texture(col,sv);
     vec2 cell = floor(mp/vec2(3.,1.));
     float g = h(cell+floor(tw*2.5));
     if(g>.995) c.rgb = mix(c.rgb, vec3(.96,.98,1.), .8);
   }
   }
   vec4 S = texture(spr, v); vec3 F = texture(sfl, v).rgb;
-  float ok = F.r > .5 ? step(.5, L.b) : 1.;        // boats and wakes only show over water: they pass under bridges, stop at piers
+  float surf = L.g*255.*1.6, z = F.b/max(S.a,1e-3)*400.;
+  float ok = step(surf, z + 4.5);                  // hidden behind anything taller: buildings, trees, bridges
+  if(F.r > .5) ok *= step(.4, L.b);                // boats and wakes only over water
   c = S*ok + c*(1. - S.a*ok);
   o = c;
 }`);
 
 // pass 1b: cars and boats (instanced, drawn into their own layer)
 const PS = prog(`#version 300 es
-in vec2 a; in vec2 ip, il, iw; in float ik; in vec4 ic;
-uniform vec2 res, cen; uniform float sc; out vec2 uv; flat out float k; flat out vec4 col;
-void main(){ uv = a*2.-1.; k = ik; col = ic;
+in vec2 a; in vec2 ip, il, iw; in float ik, iz; in vec4 ic;
+uniform vec2 res, cen; uniform float sc; out vec2 uv; flat out float k, zz; flat out vec4 col;
+void main(){ uv = a*2.-1.; k = ik; col = ic; zz = iz;
   vec2 p = ip + il*uv.x + iw*uv.y; vec2 s = (p-cen)*sc + res*.5; vec2 c = s/res*2.-1.; gl_Position = vec4(c.x,-c.y,0,1); }`,
 `#version 300 es
-precision highp float; in vec2 uv; flat in float k; flat in vec4 col;
+precision highp float; in vec2 uv; flat in float k, zz; flat in vec4 col;
 layout(location=0) out vec4 o0; layout(location=1) out vec4 o1;
 float box(vec2 p, vec2 b, float r){ vec2 d = abs(p)-b+r; return length(max(d,0.))+min(max(d.x,d.y),0.)-r; }
 void main(){
@@ -246,6 +248,8 @@ void main(){
     if(k > 2.5 && k < 3.5 && abs(p.y) < .5 && fract(p.x*9.) < .3 && p.x > -.6 && p.x < .6) c = vec3(.35,.5,.65);
     if(d > -.08) c *= .5;
     if(abs(p.x) < .1 && abs(p.y) < .12) lamp = 1.;
+  } else if(k > 9.5){                           // plain box: the sides of a car or truck
+    float d = box(p, vec2(1.,1.), .4); a = smoothstep(aa,-aa,d); c = col.rgb; if(d > -.15) c *= .6;
   } else {                                      // wake: a fading V of foam behind a boat
     boat = 1.; float x = (p.x+1.)*.5;          // 0 at the far end, 1 at the stern
     float arm = abs(abs(p.y) - (1.-x)*.95);
@@ -253,7 +257,7 @@ void main(){
     c = vec3(.92,.96,1.);
   }
   if(a <= 0.) discard;
-  o0 = vec4(c*a, a); o1 = vec4(boat, lamp, 0., 1.)*a;
+  a *= col.a; o0 = vec4(c*a, a); o1 = vec4(boat, lamp, clamp(zz/400.,0.,1.), 1.)*a;
 }`);
 
 // pass 3: tilt-shift (sharp band through the middle of the screen)
@@ -282,7 +286,7 @@ void main(){
     vec2 mp = (vec2(v.x,1.-v.y)*res - res*.5)/sc + cen;
     float cs = max(4., 2.5/sc); vec2 cell = floor(mp/cs);
     float h = hsh(cell); float on2 = step(.965, h) * step(hsh(cell + floor(t/25. + h*9.)), .9);
-    float built = (1. - step(.5, L.g)) * (1. - step(.5, L.b));
+    float built = 1. - step(.15, L.b);
     vec2 f = fract(mp/cs) - .5; float dot2 = 1. - smoothstep(.18, .42, max(abs(f.x), abs(f.y)));
     float glow = on2 * built * night * max(dot2, .25*(1.-smoothstep(.0,.9,length(f))));
     col = mix(col, vec3(1., .82, .48), clamp(glow, 0., 1.));
@@ -295,12 +299,17 @@ void main(){
 const PW = prog(FSQ, `#version 300 es
 precision highp float; in vec2 v; out vec4 o; uniform vec2 res, cen; uniform float t, rain, snow, flash, dpr, dark, sc;
 float hsh(vec2 p){ return fract(sin(dot(p, vec2(127.1,311.7)))*43758.5453); }
+float h21(vec2 p){ vec3 p3 = fract(vec3(p.xyx)*.1031); p3 += dot(p3, p3.yzx+33.33); return fract((p3.x+p3.y)*p3.z); }
 float rainLayer(vec2 p, float sz, float spd, float dens){
-  p.x += p.y*.16; vec2 g = vec2(3.*sz, 64.*sz); vec2 cell = floor(p/g); float h = hsh(cell.xx*vec2(1.,7.3));
-  if(h > dens) return 0.;
-  float y = fract(p.y/g.y*.5 - t*spd - h*13.);
-  float fx = abs(fract(p.x/g.x) - .5);
-  return (1. - step(.18, y)) * (1. - step(.5/(3.*sz)*1.5, fx));
+  p.x += p.y*.16; float cw = 3.*sz; float col = floor(p.x/cw);
+  if(h21(vec2(col, sz*17.)) > dens) return 0.;
+  float len = 46.*sz*(.7+.6*h21(vec2(col, 3.1)));                  // each column its own streak length,
+  float per = len*(2.5+3.*h21(vec2(col, 7.7)));                    // spacing
+  float y = p.y + t*spd*900.*sz*(.8+.4*h21(vec2(col, 1.3))) + h21(vec2(col, 5.5))*per;   // and speed
+  float cell = floor(y/per); float fy = fract(y/per)*per;
+  if(h21(vec2(col, cell)) < .45) return 0.;                        // drops come and go
+  float fx = abs(fract(p.x/cw) - .5)*cw;
+  return (1. - step(len, fy)) * (1. - step(.6*sz, fx)) * smoothstep(0., len*.4, fy);
 }
 float snowLayer(vec2 p, float sz, float spd){
   vec2 g = vec2(26.*sz); p.y -= t*spd*60.*sz; p.x += sin(p.y/(40.*sz) + t)*6.*sz;
@@ -444,7 +453,7 @@ function pump() {
   while (inflight < 8 && queue.length) {
     const e = queue.shift(); if (e.state !== 0) continue; e.state = 1; inflight++;
     const base = BASE + e.z + '/' + e.i + '_' + e.j;
-    Promise.all([bitmap(base + '.webp'), e.z <= 1 ? bitmap(base + '_l.png').catch(() => null) : Promise.resolve(null)])
+    Promise.all([bitmap(base + '.webp'), bitmap(base + '_l.png').catch(() => null)])
       .then(([c, l]) => { e.tc = texFrom(c, true); e.w = c.width; e.h = c.height; if (l) e.tl = texFrom(l, false); e.state = 2; c.close(); l && l.close(); dirty = true; })
       .catch(() => { e.state = 3; })
       .finally(() => { inflight--; pump(); });
@@ -506,7 +515,7 @@ function draw(now) {
   const nSpr = TRAFFIC ? stepTraffic(now, mx0, my0, mx1, my1) : 0;
   if (nSpr) {
     gl.useProgram(PS); gl.uniform2f(U(PS, 'res'), W, H); gl.uniform2f(U(PS, 'cen'), S.cx, S.cy); gl.uniform1f(U(PS, 'sc'), sc);
-    gl.bindVertexArray(TRAFFIC.vao); gl.bindBuffer(gl.ARRAY_BUFFER, TRAFFIC.ibuf); gl.bufferSubData(gl.ARRAY_BUFFER, 0, TRAFFIC.inst, 0, nSpr * 11);
+    gl.bindVertexArray(TRAFFIC.vao); gl.bindBuffer(gl.ARRAY_BUFFER, TRAFFIC.ibuf); gl.bufferSubData(gl.ARRAY_BUFFER, 0, TRAFFIC.inst, 0, nSpr * 12);
     gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, nSpr); gl.disable(gl.BLEND);
     gl.bindVertexArray(null);
   }
@@ -582,14 +591,14 @@ function initTraffic(roads, boats) {
   }
   // boats
   const routes = boats.routes.map(f => { const n = f.length / 2, cum = new Float32Array(n); for (let k = 1; k < n; k++) cum[k] = cum[k - 1] + Math.hypot(f[2 * k] - f[2 * k - 2], f[2 * k + 1] - f[2 * k - 1]); return {f, cum, len: cum[n - 1]}; });
-  const BOAT = {0: [9, 3, [.95, .95, .95]], 1: [80, 15, [.95, .96, .97]], 2: [28, 9, [.85, .2, .2]], 3: [240, 32, [.97, .97, .98]], 4: [24, 8, [.25, .3, .4]], 5: [32, 8, [.2, .45, .75]]};
+  const BOAT = {0: [9, 3, [.95, .95, .95]], 1: [80, 15, [.95, .96, .97]], 2: [28, 9, [.85, .2, .2]], 3: [200, 28, [.97, .97, .98]], 4: [24, 8, [.25, .3, .4]], 5: [32, 8, [.2, .45, .75]]};
   const bts = boats.boats.map(b => ({...b, R: routes[b.r], spec: BOAT[b.kind], c: b.kind === 0 ? [[.95, .95, .95], [.9, .5, .2], [.3, .5, .8], [.95, .95, .95]][Math.floor(rand() * 4)] : BOAT[b.kind][2]}));
-  const MAX = cars.length + bts.length * 2 + 8;
-  const inst = new Float32Array(MAX * 11), ibuf = gl.createBuffer(), vao = gl.createVertexArray();
+  const MAX = cars.length * 3 + bts.length * 2 + 8;
+  const inst = new Float32Array(MAX * 12), ibuf = gl.createBuffer(), vao = gl.createVertexArray();
   gl.bindVertexArray(vao);
   gl.bindBuffer(gl.ARRAY_BUFFER, quad); const la = gl.getAttribLocation(PS, 'a'); gl.enableVertexAttribArray(la); gl.vertexAttribPointer(la, 2, gl.FLOAT, false, 0, 0);
   gl.bindBuffer(gl.ARRAY_BUFFER, ibuf); gl.bufferData(gl.ARRAY_BUFFER, inst.byteLength, gl.DYNAMIC_DRAW);
-  let off = 0; for (const [nm, sz] of [['ip', 2], ['il', 2], ['iw', 2], ['ik', 1], ['ic', 4]]) { const l = gl.getAttribLocation(PS, nm); gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, sz, gl.FLOAT, false, 44, off * 4); gl.vertexAttribDivisor(l, 1); off += sz; }
+  let off = 0; for (const [nm, sz] of [['ip', 2], ['il', 2], ['iw', 2], ['ik', 1], ['iz', 1], ['ic', 4]]) { const l = gl.getAttribLocation(PS, nm); gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, sz, gl.FLOAT, false, 48, off * 4); gl.vertexAttribDivisor(l, 1); off += sz; }
   gl.bindVertexArray(null);
   TRAFFIC = {cars, bts, R, adj, P, Pinv, rand, inst, ibuf, vao, last: 0};
 }
@@ -598,7 +607,9 @@ function stepTraffic(now, x0, y0, x1, y1) {
   const out = T.inst; let n = 0; const m = 120 / Math.max(S.s, .02);
   x0 -= m; y0 -= m; x1 += m; y1 += m;
   const showCars = S.s >= .1, carA = Math.min(1, (S.s - .1) / .08);
-  const push = (x, y, lx, ly, wx, wy, k, c, a) => { const o = n * 11; out[o] = x; out[o + 1] = y; out[o + 2] = lx; out[o + 3] = ly; out[o + 4] = wx; out[o + 5] = wy; out[o + 6] = k; out[o + 7] = c[0]; out[o + 8] = c[1]; out[o + 9] = c[2]; out[o + 10] = a; n++; };
+  const push = (x, y, lx, ly, wx, wy, k, c, a, z) => { const o = n * 12; out[o] = x; out[o + 1] = y; out[o + 2] = lx; out[o + 3] = ly; out[o + 4] = wx; out[o + 5] = wy; out[o + 6] = k; out[o + 7] = z || 0; out[o + 8] = c[0]; out[o + 9] = c[1]; out[o + 10] = c[2]; out[o + 11] = a; n++; };
+  const u = META.up, Sm = META.m_per_px, UP = u[2] / Sm;          // map px per metre of height (straight up the screen)
+  const vis = [];
   for (const c of T.cars) {
     let q = T.R[c.r]; c.s += c.dir * c.v * dt;
     if (c.s < 0 || c.s > q.len) {                         // reached a junction: carry on along another road, or turn round
@@ -611,10 +622,19 @@ function stepTraffic(now, x0, y0, x1, y1) {
     const f = q.f, i = c.seg * 4, k = (c.s - cum[c.seg]) / Math.max(1e-3, cum[c.seg + 1] - cum[c.seg]);
     const x = f[i] + (f[i + 4] - f[i]) * k, y = f[i + 1] + (f[i + 5] - f[i + 1]) * k;
     if (x < x0 || x > x1 || y < y0 || y > y1) continue;
-    let de = f[i + 6] - f[i + 2], dn = f[i + 7] - f[i + 3]; const dl = Math.hypot(de, dn) || 1; de = de / dl * c.dir; dn = dn / dl * c.dir;
+    const e = f[i + 2] + (f[i + 6] - f[i + 2]) * k, nn = f[i + 3] + (f[i + 7] - f[i + 3]) * k;
+    const z = (META.v1 - y * Sm - e * u[0] - nn * u[1]) / u[2] - 33.15;     // the road's height, from where it sits on the map
+    vis.push([c, q, x, y, f[i + 6] - f[i + 2], f[i + 7] - f[i + 3], z]);
+  }
+  vis.sort((p, q) => p[3] - q[3]);                        // far (top of screen) first, near last
+  for (const [c, q, x, y, de0, dn0, z] of vis) {
+    const dl = Math.hypot(de0, dn0) || 1, de = de0 / dl * c.dir, dn = dn0 / dl * c.dir;
     const lane = q.w * .22, [ox, oy] = T.P(-dn * lane, de * lane);          // keep left, as in Japan
     const [lx, ly] = T.P(de * c.L / 2, dn * c.L / 2), [wx, wy] = T.P(-dn * c.W / 2, de * c.W / 2);
-    push(x + ox, y + oy, lx, ly, wx, wy, 0, c.c, carA);
+    const hgt = c.L > 6 ? 2.9 : 1.45, top = hgt * UP;
+    push(x + ox, y + oy, lx, ly, wx, wy, 10, c.c, carA, z);                              // sides: the footprint and a middle slice
+    push(x + ox, y + oy - top * .5, lx, ly, wx, wy, 10, c.c, carA, z + hgt * .5);
+    push(x + ox, y + oy - top, lx, ly, wx, wy, 0, c.c, carA, z + hgt);                   // roof
   }
   for (const b of T.bts) {
     const R = b.R, dwell = 25, tr = R.len * .85 * META.m_per_px / b.speed, cyc = 2 * tr + 2 * dwell;
@@ -633,8 +653,8 @@ function stepTraffic(now, x0, y0, x1, y1) {
     let [ge, gn] = T.Pinv(dx, dy); const gl2 = Math.hypot(ge, gn) || 1; ge /= gl2; gn /= gl2;
     const [L, Wd] = b.spec, [lx, ly] = T.P(ge * L / 2, gn * L / 2), [wx, wy] = T.P(-gn * Wd / 2, ge * Wd / 2);
     if (moving) { const [bx, by] = T.P(-ge * L * 1.15, -gn * L * 1.15), [blx, bly] = T.P(ge * L * .8, gn * L * .8), [bwx, bwy] = T.P(-gn * Wd * 1.6, ge * Wd * 1.6);
-      push(x + bx, y + by, blx, bly, bwx, bwy, 9, [1, 1, 1], Math.min(1, b.speed / 6)); }
-    push(x, y, lx, ly, wx, wy, 1 + b.kind, b.c, 1);
+      push(x + bx, y + by, blx, bly, bwx, bwy, 9, [1, 1, 1], Math.min(1, b.speed / 6), 0); }
+    push(x, y, lx, ly, wx, wy, 1 + b.kind, b.c, 1, 0);
   }
   return n;
 }
