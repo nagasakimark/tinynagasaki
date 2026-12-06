@@ -190,7 +190,7 @@ void main(){
   vec2 mp = (sp-res*.5)/sc + cen;            // map px (level 0)
   vec4 c = texture(col, v); vec3 L = texture(lif, v).rgb;
   if(on>.5 && sc>=.35){
-  if(L.r>0.){
+  if(L.r>0. && abs(L.b-.25)<.1){                  // trees only (on other pixels R holds street-lamp light)
     float tt = floor(t*8.)/8.;                                // 8 fps
     float along = dot(mp, wind);
     float spell = .55+.45*sin(.31*tt-.0013*along);
@@ -378,15 +378,14 @@ void main(){
   }
   if(c.a <= 0.){ o = c; return; }
   vec3 col = grade(c.rgb/c.a);
-  if(night > .01){                                   // windows and street lamps come on after dark
+  if(night > .01){                                   // lit windows and street lamps, baked into the life layer's R (not on trees)
     vec3 L = texture(lif, v).rgb;
-    vec2 mp = (vec2(v.x,1.-v.y)*res - res*.5)/sc + cen;
-    float cs = max(4., 2.5/sc); vec2 cell = floor(mp/cs);
-    float h = hsh(cell); float on2 = step(.965, h) * step(hsh(cell + floor(t/25. + h*9.)), .9);
-    float built = 1. - step(.15, L.b);
-    vec2 f = fract(mp/cs) - .5; float dot2 = 1. - smoothstep(.18, .42, max(abs(f.x), abs(f.y)));
-    float glow = on2 * built * night * max(dot2, .25*(1.-smoothstep(.0,.9,length(f))));
-    col = mix(col, vec3(1., .82, .48), clamp(glow, 0., 1.));
+    vec3 sc0 = c.rgb/c.a; bool leafy = sc0.g > sc0.r + .05 && sc0.g > sc0.b;     // no lights on trees and grass
+    float light = (abs(L.b-.25) < .1 || L.b > .4 || leafy) ? 0. : L.r;
+    float zoomOut = 1. - smoothstep(.12, .5, sc);      // far away, the city reads as a warm glow
+    light = min(light * (1. + zoomOut*.6), .9);
+    col = mix(col, vec3(1., .8, .5), clamp(light, 0., 1.)*night*.9);
+    col += vec3(1., .55, .2) * light * night * .25;
   }
   if(night > .01){ float lp = texture(sfl, v).g; if(lp > .05) col = mix(col, lp > .7 ? vec3(1.,.95,.75) : vec3(1.,.15,.1), clamp(lp*1.2,0.,1.)*night); }
   o = vec4(col*c.a, c.a);
