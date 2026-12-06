@@ -569,5 +569,39 @@
   "easyja": "出島ワーフです。海のそばの 木の道です。大きい船や 小さい船が 見られます。無料です！",
   "x": 13782,
   "y": 6031
+ },
+ {
+  "id": "cocowalk",
+  "en": "CocoWalk",
+  "ja": "みらい長崎ココウォーク",
+  "cat": "Shopping",
+  "catja": "買い物",
+  "x": 13930,
+  "y": 700,
+  "year": "2005",
+  "ylabel": "Opened",
+  "fact": "A big shopping centre next to JR Urakami Station, with shops, a food court, a cinema, game arcades and a large bookshop café. Its symbol is the Ferris wheel on the roof: the top reaches about 70 m above the ground, and from the gondolas you can see Nagasaki Harbour, Mt. Inasa and even Megami Bridge. Entry to the building is free.",
+  "factja": "JR浦上駅のすぐそばにある大きなショッピングセンターで、お店、フードコート、映画館、ゲームセンター、大きな本屋カフェがあります。シンボルは屋上の観覧車で、てっぺんは地上約70メートル。ゴンドラからは長崎港や稲佐山、女神大橋まで見えます。建物に入るのは無料です。",
+  "look": "The long building between the railway and the tram street. Look for the Ferris wheel on its roof.",
+  "lookja": "線路と電車通りのあいだの長い建物。屋上の観覧車をさがそう。",
+  "easy": "This is CocoWalk. It is a big shopping centre. There is a Ferris wheel on the roof! You can see the sea and Mt. Inasa from the top.",
+  "easyja": "ココウォークです。大きい ショッピングセンターです。屋上に 観覧車が あります！ 上から 海や 稲佐山が 見えます。"
+ },
+ {
+  "id": "stadium",
+  "en": "Peace Stadium",
+  "ja": "ピーススタジアム（長崎スタジアムシティ）",
+  "cat": "Sports",
+  "catja": "スポーツ",
+  "x": 13660,
+  "y": 1840,
+  "year": "2024",
+  "ylabel": "Opened",
+  "fact": "The football stadium at the heart of Nagasaki Stadium City, home of V-Varen Nagasaki, with about 20,000 seats. Next to it is the HAPPINESS ARENA, home of the basketball team Nagasaki Velca. Japan's first zipline over a football stadium flies about 60 m above the pitch for around 30 seconds (riders must be at least 140 cm tall). Two tram stops were renamed after it: Stadium City North and Stadium City South.",
+  "factja": "長崎スタジアムシティの真ん中にあるサッカースタジアムで、V・ファーレン長崎のホームです。席は約2万。となりには、バスケットボールチーム長崎ヴェルカのホーム「HAPPINESSアリーナ」があります。日本で初めてのサッカースタジアムの上を飛ぶジップラインは、高さ約60メートルを約30秒で飛びます（身長140センチ以上）。電車の停留場の名前も「スタジアムシティノース」「スタジアムシティサウス」に変わりました。",
+  "look": "The big stadium with a green pitch beside the river. The zipline runs over the pitch.",
+  "lookja": "川のそばの、緑のピッチがある大きなスタジアム。ジップラインはピッチの上を通ります。",
+  "easy": "This is Peace Stadium. V-Varen Nagasaki plays soccer here. You can fly over the stadium on a zipline! Are you taller than 140 cm?",
+  "easyja": "ピーススタジアムです。V・ファーレン長崎が サッカーを します。ジップラインで スタジアムの 上を 飛べます！ 140センチより 高いかな？"
  }
 ]
