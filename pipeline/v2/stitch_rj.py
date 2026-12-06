@@ -83,7 +83,14 @@ def gen_base(tid):
     m, s = np.array(stats[tid][0]), np.array(stats[tid][1])
     lab = to_lab(g); k = 0.6
     tm = m + (med_m - m) * k; ts = s + (med_s - s) * k
-    return ((lab - m) / np.maximum(s, 1e-3) * ts + tm).astype(np.float32)
+    lab = (lab - m) / np.maximum(s, 1e-3) * ts + tm
+    ch = np.hypot(lab[..., 1], lab[..., 2]); neu = (ch < 22) & (lab[..., 0] > 35) & (lab[..., 0] < 92)
+    if neu.mean() > 0.03:
+        da, db = lab[neu][:, 1].mean(), lab[neu][:, 2].mean()
+        lab[..., 1] -= float(np.clip(da, -4, 4)) * 0.8; lab[..., 2] -= float(np.clip(db + 1.5, 0, 12))          # white-balance on roads, concrete and grey roofs
+    hi = np.clip((lab[..., 0] - 60) / 35, 0, 1)                      # take the golden tint out of the highlights
+    lab[..., 2] -= 4 * hi * (lab[..., 2] > 0)
+    return lab.astype(np.float32)
 
 def balance():
     f = f'{G}/gen_rj_offsets.json'
@@ -275,6 +282,7 @@ def _chunk(X, Y, w_, h_):
     wat = ndimage.binary_closing(wat, iterations=2) & (water / np.maximum(wF, 1e-6) > 0.5)
     wsoft = ndimage.gaussian_filter(wat.astype(np.float32), 1.2)[..., None]
     img = img * (1 - wsoft) + water_tex(X, Y, w_, h_) * wsoft
+    img = relief(img, hmap, wat)
     alpha = np.where(wF > 0, 1 - emp / np.maximum(wF, 1e-6), 0.0)
     alpha = np.clip(np.maximum(alpha, a[..., 0]), 0, 1)
     img = np.concatenate([img, alpha[..., None] * 255], -1)
@@ -300,6 +308,23 @@ def water_tex(X, Y, w, h):
     glint = (_hash(xx // 3, yy, 23) > 0.996)
     img = np.where(glint[..., None], np.array([150, 205, 242], np.float32), img)
     return img.astype(np.float32)
+
+RELIEF = float(os.environ.get('RELIEF', '1'))
+def relief(img, hmap, wat):
+    """Hill shading + valley darkening from the 3D heights, smoothed so it follows hills, not buildings."""
+    if RELIEF <= 0: return img
+    h = np.where(np.isnan(hmap), np.nanmedian(hmap) if np.isfinite(hmap).any() else 0, hmap).astype(np.float32)
+    hs = ndimage.gaussian_filter(h, 10)
+    gy, gx = np.gradient(hs)                    # metres per screen px; screen y grows downwards
+    # light from the upper left (north-west-ish on screen), as in the drawings
+    shade = -(gx * -0.6 + gy * -0.8) * 0.9
+    shade = np.tanh(shade / 1.2)                # -1..1
+    cav = hs - ndimage.gaussian_filter(hs, 60)  # >0 ridges, <0 valleys (m)
+    cav = np.tanh(cav / 25.0)
+    k = (0.24 * shade + 0.16 * cav) * RELIEF
+    k = np.where(wat, 0, k)[..., None]
+    out = img[..., :3] * (1 + k)
+    return np.clip(out, 0, 255)
 
 def life(img, gen_a, wat):
     hsv = np.asarray(Image.fromarray(img[..., :3].astype(np.uint8)).convert('HSV'), np.float32)
