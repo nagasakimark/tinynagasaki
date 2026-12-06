@@ -215,7 +215,7 @@ void main(){
   vec4 S = texture(spr, v); vec3 F = texture(sfl, v).rgb;
   float surf = L.g*255.*1.6, z = F.b/max(S.a,1e-3)*400.;
   float ok = step(surf, z + 4.5);                  // hidden behind anything taller: buildings, trees, bridges
-  if(F.r > .5) ok *= step(.4, L.b);                // boats and wakes only over water
+  if(F.r > .5 && z < 3.) ok *= step(.4, L.b);      // a ship's waterline only over water (its decks can rise in front of the quay)
   c = S*ok + c*(1. - S.a*ok);
   o = c;
 }`);
@@ -223,8 +223,8 @@ void main(){
 // pass 1b: cars and boats (instanced, drawn into their own layer)
 const PS = prog(`#version 300 es
 in vec2 a; in vec2 ip, il, iw; in float ik, iz, ih; in vec4 ic;
-uniform vec2 res, cen; uniform float sc; out vec2 uv; flat out float k, zz; flat out vec4 col; flat out vec2 up;
-void main(){ uv = a*2.-1.; k = ik; col = ic; zz = iz; up = vec2(0.);
+uniform vec2 res, cen; uniform float sc; out vec2 uv; flat out float k, zz, vih; flat out vec4 col; flat out vec2 up;
+void main(){ uv = a*2.-1.; k = ik; col = ic; zz = iz; vih = ih; up = vec2(0.);
   if(ik > 19.5){                                // vehicle: footprint plus its height straight up the screen, in footprint units
     float det = il.x*iw.y - il.y*iw.x; vec2 U = vec2(0., -ih);
     up = vec2((U.x*iw.y - U.y*iw.x)/det, (il.x*U.y - il.y*U.x)/det);
@@ -232,18 +232,45 @@ void main(){ uv = a*2.-1.; k = ik; col = ic; zz = iz; up = vec2(0.);
   }
   vec2 p = ip + il*uv.x + iw*uv.y; vec2 s = (p-cen)*sc + res*.5; vec2 c = s/res*2.-1.; gl_Position = vec4(c.x,-c.y,0,1); }`,
 `#version 300 es
-precision highp float; in vec2 uv; flat in float k, zz; flat in vec4 col; flat in vec2 up;
+precision highp float; in vec2 uv; flat in float k, zz, vih; flat in vec4 col; flat in vec2 up; uniform float upm;
 // one solid piece of a vehicle: footprint box b (centre c), from height h0 to h1 (0..1 of the vehicle's height)
+// a ship's hull: straight sides, narrowing to a pointed bow (x = +1)
+bool hull(vec2 q){ return abs(q.x) < 1. && abs(q.y) < .96*min(1., (1. - q.x)/.42); }
+// which part of a ship is solid at footprint point q and height h (0..1 of the ship's height); top = that part's top
+int shipPart(float kind, vec2 q, float h, out float top){
+  top = 0.; int s = int(kind + .5);
+  float hh = s == 3 ? .28 : s == 1 ? .35 : s == 0 ? .45 : .42;                 // hull height
+  if(s == 3){                                                                 // cruise ship
+    if(h > .85 && h <= 1. && abs(q.x + .65) < .1 && abs(q.y) < .22){ top = 1.; return 5; }    // funnel
+    if(h > .85 && h <= .93 && q.x > -.6 && q.x < .3 && abs(q.y) < .72){ top = .93; return 3; }
+    if(h > .72 && h <= .85 && q.x > -.78 && q.x < .42 && abs(q.y) < .8){ top = .85; return 2; }    // decks step back as they go up
+    if(h > .52 && h <= .72 && q.x > -.88 && q.x < .54 && abs(q.y) < .86){ top = .72; return 2; }
+    if(h > hh && h <= .52 && q.x > -.94 && q.x < .64 && abs(q.y) < .92){ top = .52; return 6; }   // lowest deck, lifeboats on the side
+  } else if(s == 1){                                                          // ferry
+    if(h > .78 && h <= 1. && q.x > .12 && q.x < .45 && abs(q.y) < .78){ top = 1.; return 3; }
+    if(h > hh && h <= .78 && q.x > -.86 && q.x < .55 && abs(q.y) < .84){ top = .78; return 2; }
+  } else if(s == 4){                                                          // tug
+    if(h > .82 && h <= 1. && q.x > .02 && q.x < .26 && abs(q.y) < .5){ top = 1.; return 3; }
+    if(h > hh && h <= .82 && q.x > -.15 && q.x < .38 && abs(q.y) < .66){ top = .82; return 2; }
+  } else {                                                                    // small boats
+    vec2 cb = s == 2 ? vec2(-.3, .35) : s == 5 ? vec2(-.6, .3) : vec2(-.58, .05);
+    if(h > hh && h <= 1. && q.x > cb.x && q.x < cb.y && abs(q.y) < .66){ top = 1.; return 2; }
+  }
+  if(h <= hh && hull(q)){ top = hh; return 1; }
+  return 0;
+}
 float inside(vec2 p, vec2 c, vec2 b, float h, float h0, float h1){ vec2 d = abs(p-c)-b; return (max(d.x,d.y) < 0. && h >= h0 && h <= h1) ? 1. : 0.; }
 layout(location=0) out vec4 o0; layout(location=1) out vec4 o1;
 float box(vec2 p, vec2 b, float r){ vec2 d = abs(p)-b+r; return length(max(d,0.))+min(max(d.x,d.y),0.)-r; }
 void main(){
-  vec2 p = uv; vec3 c; float a = 0., lamp = 0., boat = 0.;
+  vec2 p = uv; vec3 c; float a = 0., lamp = 0., boat = 0., zhit = 0.;
   float aa = fwidth(p.x)+fwidth(p.y);
   if(k > 19.5){                                 // vehicles drawn as little solid models: look down from the top, the first solid hit is what you see
-    const int N = 18; float dh = 1./float(N); float hit = -1.; int part = 0; vec2 q = vec2(0.);
+    const int N = 24; float dh = 1./float(N); float hit = -1.; int part = 0; vec2 q = vec2(0.); float topH = 0.;
     for(int i = 0; i <= N; i++){
       float h = 1. - float(i)*dh; q = uv - up*h; int pt = 0;
+      float stop_ = 0.;
+      if(k > 29.5){ int sp = shipPart(k - 30., q, h, stop_); if(sp > 0){ hit = h; part = 10 + sp; topH = stop_; break; } continue; }
       if(k < 20.5){                             // car: body (lower half) and glass cabin
         if(inside(q, vec2(-.12,0.), vec2(.52,.78), h, .5, 1.) > 0.) pt = 2;
         else if(inside(q, vec2(0.), vec2(1.,.92), h, 0., .52) > 0.) pt = 1;
@@ -258,11 +285,30 @@ void main(){
     if(hit < 0.){                               // nothing there: a soft contact shadow under the vehicle
       float d = box(uv, vec2(1.05,.98), .3); a = (1.-smoothstep(-.15,.05,d))*.28; c = vec3(0.);
     } else {
-      a = 1.; vec3 body = col.rgb; vec3 glass = vec3(.17,.22,.3);
+      a = 1.; vec3 body = col.rgb; vec3 glass = vec3(.17,.22,.3); zhit = hit * vih / upm;   // height of this point in metres
       float top = (part == 2 || part == 3 || part == 5) ? 1. : part == 1 ? .52 : .78;
       bool isTop = hit > top - dh*1.5;
       vec2 e = q;                               // where on the side we are
-      if(part == 1){ c = isTop ? body*1.08 : body*.72;
+      if(part >= 10){                          // ships
+        boat = 1.; bool sTop = hit > topH - dh*1.5; int sp = part - 10; float sk = k - 30.;
+        vec3 white = vec3(.95,.96,.97);
+        if(sp == 1){                            // hull: deck on top, painted sides with a dark waterline
+          c = sTop ? (sk > 2.5 && sk < 3.5 ? vec3(.62,.66,.7) : mix(vec3(.82,.72,.55), white, .4)) : (sk > 2.5 && sk < 3.5 ? vec3(.12,.17,.3) : body*.8);
+          if(!sTop && hit < .06) c = vec3(.45,.12,.12);
+          if(!sTop && sk > 0.5 && sk < 1.5 && hit > .12 && hit < .2) c = vec3(.15,.35,.7);       // ferry: blue stripe
+        } else if(sp == 6){                     // cruise ship's lowest decks: windows, and a row of orange lifeboats
+          c = sTop ? white*.98 : white*.86; float fr = fract(hit*14.);
+          if(!sTop && fr > .45 && fr < .8) c = vec3(.18,.26,.38);
+          if(!sTop && hit > .36 && hit < .44 && fract(q.x*9.) < .6) c = vec3(.95,.5,.12);
+        } else if(sp == 5){ c = sTop ? vec3(.2) : vec3(.15,.3,.65); if(!sTop && hit > .95) c = vec3(.15); }   // funnel
+        else {                                  // decks and bridge: white, with rows of windows on the sides
+          c = sTop ? white*.98 : white*.86;
+          if(!sTop){ float rows = sk > 2.5 && sk < 3.5 ? 14. : sk > .5 && sk < 1.5 ? 6. : 2.; float fr = fract(hit*rows);
+            if(fr > .45 && fr < .8) c = vec3(.18,.26,.38); }
+          if(sTop && sk > 2.5 && sk < 3.5 && sp == 2 && abs(q.x + .1) < .25 && abs(q.y) < .35) c = vec3(.35,.65,.85);   // pool
+        }
+        hit = clamp(hit, 0., 1.); isTop = sTop; part = 99;
+      } else if(part == 1){ c = isTop ? body*1.08 : body*.72;
         if(!isTop && e.x > .9) { c = hit > .25 ? vec3(1.,.97,.85) : body*.6; lamp = hit > .25 && abs(e.y) > .45 ? 1. : 0.; }
         if(!isTop && e.x < -.9 && abs(e.y) > .5 && hit > .25) { c = vec3(.75,.1,.1); lamp = .5; } }
       else if(part == 2){ c = isTop ? mix(body, vec3(1.), .12) : glass; if(!isTop && hit > .92) c = body*.8; }
@@ -308,7 +354,7 @@ void main(){
     c = vec3(.92,.96,1.);
   }
   if(a <= 0.) discard;
-  a *= col.a; o0 = vec4(c*a, a); o1 = vec4(boat, lamp, clamp(zz/400.,0.,1.), 1.)*a;
+  a *= col.a; o0 = vec4(c*a, a); o1 = vec4(boat, lamp, clamp((zz + zhit)/400.,0.,1.), 1.)*a;
 }`);
 
 // pass 3: tilt-shift (sharp band through the middle of the screen)
@@ -356,7 +402,7 @@ float rainLayer(vec2 p, float sz, float spd, float dens){
   if(h21(vec2(col, sz*17.)) > dens) return 0.;
   float len = 46.*sz*(.7+.6*h21(vec2(col, 3.1)));                  // each column its own streak length,
   float per = len*(2.5+3.*h21(vec2(col, 7.7)));                    // spacing
-  float y = p.y + t*spd*900.*sz*(.8+.4*h21(vec2(col, 1.3))) + h21(vec2(col, 5.5))*per;   // and speed
+  float y = p.y - t*spd*900.*sz*(.8+.4*h21(vec2(col, 1.3))) + h21(vec2(col, 5.5))*per;   // and speed
   float cell = floor(y/per); float fy = fract(y/per)*per;
   if(h21(vec2(col, cell)) < .45) return 0.;                        // drops come and go
   float fx = abs(fract(p.x/cw) - .5)*cw;
@@ -565,7 +611,7 @@ function draw(now) {
   gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
   const nSpr = TRAFFIC ? stepTraffic(now, mx0, my0, mx1, my1) : 0;
   if (nSpr) {
-    gl.useProgram(PS); gl.uniform2f(U(PS, 'res'), W, H); gl.uniform2f(U(PS, 'cen'), S.cx, S.cy); gl.uniform1f(U(PS, 'sc'), sc);
+    gl.useProgram(PS); gl.uniform2f(U(PS, 'res'), W, H); gl.uniform2f(U(PS, 'cen'), S.cx, S.cy); gl.uniform1f(U(PS, 'sc'), sc); gl.uniform1f(U(PS, 'upm'), META.up[2] / META.m_per_px);
     gl.bindVertexArray(TRAFFIC.vao); gl.bindBuffer(gl.ARRAY_BUFFER, TRAFFIC.ibuf); gl.bufferSubData(gl.ARRAY_BUFFER, 0, TRAFFIC.inst, 0, nSpr * 13);
     gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, nSpr); gl.disable(gl.BLEND);
     gl.bindVertexArray(null);
@@ -739,7 +785,7 @@ function initTraffic(roads, boats, trams) {
   }
   // boats
   const routes = boats.routes.map(f => { const n = f.length / 2, cum = new Float32Array(n); for (let k = 1; k < n; k++) cum[k] = cum[k - 1] + Math.hypot(f[2 * k] - f[2 * k - 2], f[2 * k + 1] - f[2 * k - 1]); return {f, cum, len: cum[n - 1]}; });
-  const BOAT = {0: [9, 3, [.95, .95, .95]], 1: [80, 15, [.95, .96, .97]], 2: [28, 9, [.85, .2, .2]], 3: [200, 28, [.97, .97, .98]], 4: [24, 8, [.25, .3, .4]], 5: [32, 8, [.2, .45, .75]]};
+  const BOAT = {0: [9, 3, [.95, .95, .95], 3.5], 1: [80, 15, [.95, .96, .97], 17], 2: [28, 9, [.85, .2, .2], 8], 3: [200, 28, [.97, .97, .98], 48], 4: [24, 8, [.25, .3, .4], 9], 5: [32, 8, [.2, .45, .75], 7]};
   const bts = boats.boats.map(b => ({...b, R: routes[b.r], spec: BOAT[b.kind], c: b.kind === 0 ? [[.95, .95, .95], [.9, .5, .2], [.3, .5, .8], [.95, .95, .95]][Math.floor(rand() * 4)] : BOAT[b.kind][2]}));
   const MAX = cars.length + bts.length * 2 + 200;
   const inst = new Float32Array(MAX * 13), ibuf = gl.createBuffer(), vao = gl.createVertexArray();
@@ -758,6 +804,7 @@ function initTraffic(roads, boats, trams) {
   TR.forEach((q, i) => { if (q.len > 300 && rand() < .45) trs.push({r: i, s: rand() * q.len, dir: q.ok || (rand() < .5 ? 1 : -1), fade: 1, lo: null, v0: 8, v: 0, L: 13, W: 2.3, H: 3.3, kind: 23, c: TCOL[Math.floor(rand() * TCOL.length)], wait: 0, tram: true}); });
   TRAFFIC = {cars, bts, R, adj, P, Pinv, rand, inst, ibuf, vao, last: 0, TR, tadj, trs};
   if (TR.length) startLiveTrams();
+  window.tnBoats = () => TRAFFIC.bts.filter(b => b.at).map(b => [b.kind, b.at[0], b.at[1]]);
   window.tnTrams = () => TRAFFIC.trs.filter(t => !t.hide && t.info).map(t => ({id: t.id, route: t.info.route, to: t.info.to, at: t.info.at, next: t.info.next, stopped: t.info.stopped, x: Math.round(t.path ? 0 : 0), r: t.r, s: Math.round(t.s), pd: Math.round(t.pd), target: Math.round(t.target), len: Math.round(t.path.len)}));
 }
 function stepTraffic(now, x0, y0, x1, y1) {
@@ -859,7 +906,8 @@ function stepTraffic(now, x0, y0, x1, y1) {
     const [L, Wd] = b.spec, [lx, ly] = T.P(ge * L / 2, gn * L / 2), [wx, wy] = T.P(-gn * Wd / 2, ge * Wd / 2);
     if (moving) { const [bx, by] = T.P(-ge * L * 1.15, -gn * L * 1.15), [blx, bly] = T.P(ge * L * .8, gn * L * .8), [bwx, bwy] = T.P(-gn * Wd * 1.6, ge * Wd * 1.6);
       push(x + bx, y + by, blx, bly, bwx, bwy, 9, [1, 1, 1], Math.min(1, b.speed / 6), 0); }
-    push(x, y, lx, ly, wx, wy, 1 + b.kind, b.c, 1, 0);
+    push(x, y, lx, ly, wx, wy, 30 + b.kind, b.c, 1, 0, b.spec[3] * META.up[2] / META.m_per_px);
+    b.at = [Math.round(x), Math.round(y)];
   }
   return n;
 }
